@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <!--
 ═══════════════════════════════════════════════════════════════
- 羅盤 2.0 v1 — 維護者備忘(給未來的婉瑜)
+ 羅盤 2.0 v2 — 維護者備忘(給未來的婉瑜)
 ───────────────────────────────────────────────────────────────
  畫面用白話,這裡記每個區塊對應的修煉課題(出處:HD 命盤分析):
    ⚡ 信號四鈕      → #3 憤怒=信號 / #10 低谷不行動 / #4 防過勞(沒電了)
@@ -22,6 +22,9 @@
    🌗 三張臉採樣    → #1 情緒權威:高/中/低跨情緒溫度採樣,一致才動
    權威覆寫觸發     → 不可逆(rev≤34)且高情緒(emo≥66),兩桿到頂才觸發
    CFG.waveDays=3   → ⚠️ 佔位值。實測自己的波長後改這裡(v2 會自動計算)
+   🎙 說說這件事    → 判斷練習:先下判斷+幾成把握,結果出來再對答案(v2)
+   🌿 關聯圖        → 判斷紀錄連成樹;App 依共同用詞建議,使用者確認才連,也可手拉線
+ 語音:瀏覽器有語音辨識就用;不能用時改請使用者按鍵盤的 🎤(主畫面 App 常見)。
  資料:localStorage key 'compass2v1',結構見 load()。全部 try-catch。
  設計語言:「晨光紙上的天氣」— 暖杏底、右上角常駐暖陽、襯線標題。
  圖示:全 emoji,不依賴外部 CDN(tabler 曾在手機上載入失敗)。
@@ -170,7 +173,9 @@
   .sig-high{background:linear-gradient(165deg,var(--amber-bg),var(--surface));color:var(--amber-text);}
   .sig-drain{background:linear-gradient(165deg,var(--teal-bg),var(--surface));color:var(--teal-text);}
   .toast{display:none;background:var(--teal-bg);color:var(--teal-text);border-radius:12px;
-    padding:.7rem .95rem;font-size:15px;text-align:center;margin-bottom:14px;box-shadow:var(--shadow);}
+    padding:.7rem .95rem;font-size:15px;text-align:center;box-shadow:var(--shadow-lift);
+    position:fixed;z-index:5;left:50%;transform:translateX(-50%);width:calc(100% - 2.5rem);max-width:480px;
+    top:calc(env(safe-area-inset-top) + 12px);}
   .toast.show{display:block;}
 
   /* 橋接卡:有決定在等這個心情時出現 */
@@ -220,6 +225,56 @@
   .tabbar .tab-em{font-size:26px;line-height:1;}
   .tabbar button.active{color:var(--amber-solid);font-weight:600;}
 
+  /* ── 說說這件事(判斷紀錄) ── */
+  .micbtn{width:100%;min-height:54px;border:none;border-radius:14px;background:var(--amber-bg);
+    color:var(--amber-text);font-size:17px;font-weight:600;font-family:inherit;cursor:pointer;margin-bottom:10px;}
+  .micbtn.small{width:auto;min-height:44px;padding:0 14px;font-size:15px;margin:8px 0 0;}
+  .micbtn.on{background:var(--coral-solid);color:#fff;}
+  @media (prefers-reduced-motion:no-preference){
+    .micbtn.on{animation:micpulse 1.4s ease-in-out infinite;}
+    @keyframes micpulse{50%{opacity:.72;}}
+  }
+  .fieldlab{display:block;font-size:15px;font-weight:600;color:var(--text-secondary);margin:14px 0 6px;}
+  textarea.typein{font-size:16px;}
+  .confgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .confgrid button{min-height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);
+    color:var(--text-secondary);font-size:15px;font-family:inherit;cursor:pointer;padding:0;}
+  .confgrid button.on{border-color:var(--amber-solid);background:var(--amber-bg);color:var(--amber-text);font-weight:600;}
+  .logitem{border-top:1px solid var(--border);padding:.9rem 0;}
+  .logitem:first-child{border-top:none;padding-top:0;}
+  .logitem .g{font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;}
+  .logitem .m{font-size:13.5px;color:var(--text-muted);margin:3px 0 6px;}
+  .logitem details{font-size:15px;color:var(--text-secondary);line-height:1.65;}
+  .logitem summary{cursor:pointer;color:var(--text-muted);padding:6px 0;}
+  .logitem .full{white-space:pre-wrap;overflow-wrap:anywhere;}
+  .logbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .logbtns .btn{min-height:44px;}
+  .calrow{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:.55rem 0;
+    border-bottom:1px solid var(--border);color:var(--text-secondary);}
+  .calrow:last-child{border-bottom:none;}
+  .calrow b{color:var(--text);}
+
+  /* ── 關聯圖 ── */
+  .map{position:relative;padding-right:22px;}
+  .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+  .node{position:relative;display:flex;align-items:stretch;margin-bottom:12px;background:var(--surface-2);
+    border-radius:12px;border-left:5px solid var(--border);}
+  .node.hit{border-left-color:var(--teal-solid);} .node.part{border-left-color:var(--amber-solid);}
+  .node.miss{border-left-color:var(--coral-solid);}
+  .node.sel{outline:2px solid var(--amber-solid);} .node.target{outline:2px dashed var(--teal-solid);}
+  .node .nb{flex:1;min-width:0;text-align:left;border:none;background:none;font-family:inherit;color:var(--text);
+    padding:.6rem .7rem;font-size:15px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere;}
+  .node .nb span{display:block;font-size:13.5px;color:var(--text-muted);}
+  .node .grip{width:46px;flex-shrink:0;border:none;background:none;font-size:20px;color:var(--amber-solid);
+    cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .nodeacts{margin:-4px 0 14px;font-size:15px;color:var(--text-secondary);}
+  .sug{border-top:1px solid var(--border);padding:.8rem 0;font-size:15px;line-height:1.55;overflow-wrap:anywhere;}
+  .sug:first-child{border-top:none;padding-top:0;}
+  .parentbar{display:none;align-items:center;gap:8px;background:var(--teal-bg);color:var(--teal-text);
+    border-radius:10px;padding:.3rem .3rem .3rem .8rem;margin-bottom:10px;font-size:15px;}
+  .parentbar span{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .parentbar button{min-width:44px;min-height:44px;border:none;background:none;color:inherit;font-size:16px;cursor:pointer;}
+
   .page{display:none;}
   .page.active{display:block;}
   footer{text-align:center;margin-top:1.2rem;}
@@ -227,13 +282,13 @@
 </style>
 </head>
 <body>
+<div class="toast" id="toast" role="status"></div>
 <div class="wrap">
 
   <!-- ══════════ 頁 1:信號(每天用,預設頁) ══════════ -->
   <div class="page active" id="page-signal">
     <p class="eyebrow">羅盤 2.0</p>
     <h1>⚡ 信號</h1>
-    <div class="toast" id="toast"></div>
 
     <div class="bridge" id="bridgeBox">
       <p id="bridgeText"></p>
@@ -263,6 +318,27 @@
   <div class="page" id="page-decide">
     <p class="eyebrow">羅盤 2.0</p>
     <h1>📍 決定</h1>
+
+    <div class="card">
+      <h3>🎙 說說這件事</h3>
+      <div class="parentbar" id="parentBar"><span id="parentText"></span><button aria-label="不要接在下面" onclick="setParent(null)">✕</button></div>
+      <button class="micbtn" id="micBg">🎙 按一下,開始說</button>
+      <textarea class="typein" id="logBg" rows="5" aria-label="事情的背景" placeholder="發生什麼事、你怎麼判斷、幾成把握,一口氣說完就好。
+例:這批貨打線拉力偏低……我判斷是銲針磨耗,七成把握"></textarea>
+      <label class="fieldlab" for="logGuess">我的判斷</label>
+      <textarea class="typein" id="logGuess" rows="2" placeholder="說「我判斷…」「我覺得…」會自動填進來"></textarea>
+      <span class="fieldlab" id="confLab">幾成把握</span>
+      <div class="confgrid" id="confGrid" role="group" aria-labelledby="confLab"></div>
+      <div class="decide-actions">
+        <button class="btn btn-ghost" style="min-height:44px" onclick="clearDraft(this)">清掉</button>
+        <button class="btn btn-teal" style="min-height:44px" onclick="saveLog()">存起來</button>
+      </div>
+    </div>
+
+    <div class="card" id="openLogCard" style="display:none">
+      <h3>⏳ 等答案</h3>
+      <div id="openLogs"></div>
+    </div>
 
     <div class="card">
       <div class="slider-block">
@@ -339,6 +415,7 @@
       <div class="fold">
         <p class="fold-title">🛡️ 先想好退路,走得更安心</p>
         <textarea class="typein" id="worstIn" placeholder="最壞會怎樣?寫下來,它就沒那麼可怕了"></textarea>
+        <button class="micbtn small" id="micWorst">🎙 用說的</button>
         <div class="bear-row">
           <button class="bearbtn" id="bearYes" onclick="setBear(true)"><span class="em">💪</span>我承受得起</button>
           <button class="bearbtn" id="bearNo" onclick="setBear(false)"><span class="em">🤔</span>現在還不行</button>
@@ -369,10 +446,32 @@
     </div>
   </div>
 
+  <!-- ══════════ 關聯圖 ══════════ -->
+  <div class="page" id="page-map">
+    <p class="eyebrow">羅盤 2.0</p>
+    <h1>🌿 關聯圖</h1>
+    <div class="card" id="sugCard" style="display:none">
+      <h3>🔎 這些可能有關</h3>
+      <div id="sugBox"></div>
+    </div>
+    <div class="card">
+      <p class="hint" id="mapHint"></p>
+      <div class="map" id="mapBox"></div>
+    </div>
+  </div>
+
   <!-- ══════════ 頁 3:回顧(v1 極簡,v2 開全) ══════════ -->
   <div class="page" id="page-review">
     <p class="eyebrow">羅盤 2.0</p>
     <h1>🪞 回顧</h1>
+    <div class="card">
+      <h3>🎯 我判斷得多準</h3>
+      <div id="calBox"></div>
+    </div>
+    <div class="card" id="doneLogCard" style="display:none">
+      <h3>📒 對過答案的事</h3>
+      <div id="doneLogs"></div>
+    </div>
     <div class="card">
       <h3>🌤 記錄累積中</h3>
       <div class="statrow" id="statRow"></div>
@@ -390,6 +489,7 @@
 <div class="tabbar">
   <button class="active" id="tab-signal" onclick="go('signal',this)"><span class="tab-em">⚡</span>信號</button>
   <button id="tab-decide" onclick="go('decide',this)"><span class="tab-em">📍</span>決定</button>
+  <button id="tab-map" onclick="go('map',this)"><span class="tab-em">🌿</span>關聯</button>
   <button id="tab-review" onclick="go('review',this)"><span class="tab-em">🪞</span>回顧</button>
 </div>
 
@@ -435,6 +535,85 @@ function sampleVerdict(samples){
   if (answers.every(a=>a==='skip')) return 'stop';
   return 'mixed';
 }
+
+// 從口述文字抓「幾成把握」。一定要跟把握/信心連在一起,免得把「良率 80%」當成把握
+const CN={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+const CONF_NUM='(?:百分之\\s*(\\d{1,3}|[一二三四五六七八九]?十[一二三四五六七八九]?)|(\\d{1,3})\\s*[%％]|([一二兩三四五六七八九十]|10|[1-9])\\s*成[五半九]?)';
+const CONF_RE=new RegExp(CONF_NUM+'\\s*(?:左右|以上)?\\s*的?\\s*(?:把握|信心|確定|肯定)|(?:把握|信心)度?\\s*(?:大概|大約|差不多|有|是|約)*\\s*'+CONF_NUM,'g');
+function cnNum(x){
+  if(/^\d+$/.test(x)) return +x;
+  const i=x.indexOf('十');
+  if(i<0) return CN[x];
+  return (i>0 ? CN[x[0]] : 1)*10 + (x[i+1] ? CN[x[i+1]] : 0);
+}
+function parseConf(text){
+  let m,last=null; CONF_RE.lastIndex=0;
+  while((m=CONF_RE.exec(text))) last=m;
+  if(!last) return null;
+  const pct=last[1]||last[4], num=last[2]||last[5], cheng=last[3]||last[6];
+  const v = pct ? cnNum(pct) : num ? +num : cnNum(cheng)*10;
+  return v>100 ? null : Math.max(10, Math.round(v/10)*10);
+}
+// 抓最後一句「我判斷/我覺得…」當作判斷;抓不到回空字串
+function parseGuess(text){
+  const re=/我(?:的判斷是|判斷|猜測|猜|認為|覺得|懷疑|推測)(?:是|應該是|應該)?/g;
+  let m,last=null;
+  while((m=re.exec(text))) last=m;
+  if(!last) return '';
+  return text.slice(last.index+last[0].length).split(/[。！？!?\n]/)[0]
+    .replace(CONF_RE,'').replace(/[,，、\s]*(?:大概|大約|差不多|我)?(?:有)?[,，、\s]*$/,'').replace(/^[,，、\s]+/,'').slice(0,120);
+}
+// 校準:把握分三段,比較「自己說的」和「實際對的」。部分對=0.5
+function calibration(logs){
+  const val={hit:1,part:.5,miss:0};
+  return [['五成以下',0,50],['六到七成',51,70],['八成以上',71,100]].map(([name,lo,hi])=>{
+    const g=logs.filter(l=>l.res && l.conf && l.conf>=lo && l.conf<=hi);
+    const avg=f=>g.length ? Math.round(g.reduce((a,l)=>a+f(l),0)/g.length) : null;
+    return {name, n:g.length, said:avg(l=>l.conf), real:avg(l=>val[l.res]*100)};
+  });
+}
+
+// 關聯建議:兩筆紀錄用到同樣的詞。英文術語或三字以上的詞算 2 分,兩字詞 1 分,滿 2 分才建議
+const STOP=new Set(('這個 那個 這批 那批 我們 他們 可能 因為 所以 但是 如果 還是 應該 問題 判斷 覺得 認為 時候 今天 昨天 明天 前天 '+
+  '現在 已經 就是 然後 其實 發現 沒有 不是 一個 一下 有點 比較 大概 把握 決定 原因 知道 開始 之後 之前 偏低 偏高 結果 '+
+  '最壞 情況 心情 傾向 平平 說不準 還說 怎麼 什麼 看到 出現 需要 可以 the and for with that this').split(' '));
+const SEG=typeof Intl!=='undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-Hant',{granularity:'word'}) : null;
+function terms(l){
+  const text=[l.bg,l.guess,l.truth].join(' ').toLowerCase(), out=new Set();
+  (text.match(/[a-z][a-z0-9-]+/g)||[]).forEach(w=>{ if(!STOP.has(w)) out.add(w); });
+  if(SEG) for(const x of SEG.segment(text))
+    if(/^[\u4e00-\u9fff]{2,}$/.test(x.segment) && !STOP.has(x.segment)) out.add(x.segment);
+  return out;
+}
+const pairKey=(a,b)=>[a,b].sort().join('|');
+function suggestLinks(logs, links, no){
+  const T=logs.map(terms), df={}, skip=new Set(no.concat(links.map(l=>pairKey(l[0],l[1])))), out=[];
+  T.forEach(t=>t.forEach(w=>df[w]=(df[w]||0)+1));
+  for(let i=0;i<logs.length;i++) for(let j=i+1;j<logs.length;j++){
+    if(skip.has(pairKey(logs[i].id,logs[j].id))) continue;
+    // 太常見的詞(超過一半的紀錄都有)沒有鑑別力
+    const same=[...T[i]].filter(w=>T[j].has(w) && (logs.length<6 || df[w]<=logs.length/2));
+    const score=same.reduce((a,w)=>a+(/[a-z]/.test(w)||w.length>2 ? 2 : 1),0);
+    if(score>=2) out.push({a:logs[i].id, b:logs[j].id, same, score});
+  }
+  return out.sort((x,y)=>y.score-x.score).slice(0,5);
+}
+// 連線 → 樹。links 有方向 [上層,下層];第二個上層或繞圈的線放進 extra,另外畫
+function buildTree(logs, links){
+  const byT=(a,b)=>a.t-b.t, map=new Map(logs.map(l=>[l.id,l])), kids={}, hasUp=new Set(), touched=new Set();
+  links.forEach(([a,b])=>{ (kids[a]=kids[a]||[]).push(b); hasUp.add(b); touched.add(a); touched.add(b); });
+  const rows=[], seen=new Set(), extra=[];
+  const walk=(id,depth,up)=>{
+    seen.add(id); rows.push({id,depth,up});
+    (kids[id]||[]).map(k=>map.get(k)).sort(byT).forEach(k=>{
+      if(seen.has(k.id)) extra.push([id,k.id]); else walk(k.id,depth+1,id);
+    });
+  };
+  const linked=logs.filter(l=>touched.has(l.id)).sort(byT);
+  linked.filter(l=>!hasUp.has(l.id)).forEach(l=>walk(l.id,0,null));
+  linked.forEach(l=>{ if(!seen.has(l.id)) walk(l.id,0,null); });
+  return {rows, extra, single:logs.filter(l=>!touched.has(l.id)).sort((a,b)=>b.t-a.t).map(l=>l.id)};
+}
 /*PURE-END*/
 
 /* ═══════════ 資料層(localStorage,全 try-catch) ═══════════ */
@@ -443,16 +622,19 @@ let DB;
 function load(){
   try{
     const raw=localStorage.getItem(LS_KEY);
-    if(raw){ const d=JSON.parse(raw); if(d && d.v===1) return d; }
+    if(raw){ const d=JSON.parse(raw); if(d && d.v===1){ d.logs=d.logs||[]; d.links=d.links||[]; d.noLinks=d.noLinks||[]; return d; } }
   }catch(e){}
-  return {v:1, signals:[], decision:null};
+  return {v:1, signals:[], decision:null, logs:[], links:[], noLinks:[]};
+  // links: [[上層id,下層id]] / noLinks: ['id|id'] 使用者說沒關係的建議
+  // logs: [{id, t, bg, guess, conf:null|10..100, res:null|'hit'|'part'|'miss', truth, rt}]
+  // draft: {bg, guess, conf, gT, cT, id?} 還沒存的口述(gT/cT=使用者自己改過,不再自動填)
   // signals: [{t:epoch_ms, k:'anger'|'low'|'high'|'drain', note?, ref?}]
   // decision: {title, worst, bear:null|true|false, people:[{name,done}],
   //            samples:{good?,mid?,low?:{a:'do'|'skip'|'unsure',t}}, createdAt}
 }
 function save(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
-  catch(e){ showToast('⚠️ 沒存成功——瀏覽器儲存空間可能滿了'); }
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); return true; }
+  catch(e){ showToast('⚠️ 沒存成功——瀏覽器儲存空間可能滿了'); return false; }
 }
 
 /* ═══════════ 共用 UI ═══════════ */
@@ -466,12 +648,14 @@ function showToast(msg){
   toastTimer=setTimeout(()=>el.classList.remove('show'), 2400);
 }
 function go(name, btn){
+  stopMic();
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   window.scrollTo(0,0);
-  if(name==='review') renderStats();
+  if(name==='map'){ mapSel=linkFrom=null; renderMap(); }
+  if(name==='review'){ renderStats(); renderLogs(); }
 }
 
 // iOS WebView 會擋原生 confirm → 改用「連按兩次」模式:首按變文字,3 秒未確認自動復原
@@ -664,10 +848,16 @@ function startDecision(){
 }
 function finishDecision(btn){
   if(!DB.decision) return;
+  stopMic(); DB.decision.worst=document.getElementById('worstIn').value;
   twoTap('finish', btn, ()=>{
+    // 決定不丟掉:留一筆在「等答案」,之後可以回頭對
+    const d=DB.decision, t=Date.now();
+    const asked=['good','mid','low'].filter(k=>d.samples[k]).map(k=>MOOD_META[k].when+':'+ANS_WORD[d.samples[k].a]);
+    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t, guess:'決定了:'+d.title,
+      bg:[d.worst && '最壞情況:'+d.worst, ...asked].filter(Boolean).join('\n'), conf:null, res:null, truth:'', rt:null});
     DB.decision=null; pendingSlot=null; addingPerson=false;
-    save(); renderDecision(); update();
-    showToast('恭喜做出決定 ✨ 陪跑結束');
+    save(); renderDecision(); renderLogs(); update();
+    showToast('恭喜做出決定 ✨ 紀錄留在「等答案」');
   });
 }
 function dropDecision(btn){
@@ -797,8 +987,319 @@ function renderStats(){
   });
 }
 
+/* ═══════════ 語音輸入 ═══════════ */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const MIC_OFF='compassMicOff';   // 這個瀏覽器版本不支援 → 記住,下次直接走鍵盤;系統更新後會再試
+let mic=null;
+function micBlocked(){
+  try{ return !SR || localStorage.getItem(MIC_OFF)===navigator.userAgent; }catch(e){ return !SR; }
+}
+function useKeyboard(box){
+  box.focus();
+  showToast('點輸入框,再按鍵盤上的 🎤 就能用說的');
+}
+function stopMic(){
+  if(!mic) return;
+  const m=mic; mic=null;
+  clearTimeout(m.wd);
+  m.btn.textContent=m.label; m.btn.classList.remove('on');
+  try{ m.rec.abort(); }catch(e){}
+  m.box.dispatchEvent(new Event('input'));
+  flushDraft();   // 說完立刻存,不等 500ms
+}
+function startMic(btn, box){
+  const m=mic={btn, box, label:btn.textContent};
+  btn.textContent='⏹ 我在聽,說完按一下'; btn.classList.add('on');
+  listen(m);
+}
+function listen(m){
+  const rec=m.rec=new SR(), base=m.box.value, began=Date.now();
+  let got=false, fatal=false;
+  rec.lang='zh-TW'; rec.continuous=true; rec.interimResults=true;
+  rec.onstart=()=>clearTimeout(m.wd);
+  rec.onresult=e=>{
+    if(mic!==m) return;
+    got=true;
+    let t=''; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript;
+    m.box.value=base+(base && !/[\s,，。]$/.test(base) ? ',' : '')+t;
+    m.box.dispatchEvent(new Event('input'));
+  };
+  rec.onerror=e=>{
+    if(mic!==m || e.error==='no-speech' || e.error==='aborted') return;
+    fatal=true;
+    if(e.error==='service-not-allowed' || e.error==='language-not-supported'){
+      try{ localStorage.setItem(MIC_OFF, navigator.userAgent); }catch(x){}
+    }
+    stopMic(); useKeyboard(m.box);
+  };
+  // 停頓太久系統會自己結束 → 接著聽;但一開就斷、什麼都沒收到就停,避免無限重來
+  rec.onend=()=>{
+    if(mic!==m || fatal) return;
+    if(!got && Date.now()-began<1500){ stopMic(); useKeyboard(m.box); return; }
+    if(!got){ stopMic(); showToast('沒聽到聲音,先停下來了'); return; }
+    listen(m);
+  };
+  clearTimeout(m.wd);
+  m.wd=setTimeout(()=>{ if(mic===m){ stopMic(); useKeyboard(m.box); } }, 10000);
+  try{ rec.start(); }catch(e){ stopMic(); useKeyboard(m.box); }
+}
+function wireMic(btnId, boxId){
+  const btn=document.getElementById(btnId), box=document.getElementById(boxId);
+  btn.onclick=()=>{
+    if(mic && mic.btn===btn){ stopMic(); return; }
+    stopMic();
+    if(micBlocked()) useKeyboard(box); else startMic(btn, box);
+  };
+  // 邊聽邊手動改字 → 先停,免得改的字被蓋掉
+  box.addEventListener('input', e=>{ if(e.isTrusted && mic && mic.box===box) stopMic(); });
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ stopMic(); flushDraft(); } });
+window.addEventListener('pagehide', ()=>flushDraft());
+
+/* ═══════════ 判斷紀錄 ═══════════ */
+const RES_META={hit:'✅ 猜對', part:'🌓 對一半', miss:'❌ 猜錯'};
+const $=id=>document.getElementById(id);
+function mk(tag, cls, text){
+  const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;
+}
+function blankDraft(){ return {bg:'',guess:'',conf:null,gT:false,cT:false,up:null}; }
+const logById=id=>DB.logs.find(l=>l.id===id);
+const nameOf=l=>{ const x=l.guess||l.bg; return x.length>40 ? x.slice(0,40)+'…' : x; };
+let draftTimer;
+function flushDraft(){ if(draftTimer){ clearTimeout(draftTimer); draftTimer=null; save(); } }
+function queueDraft(){ clearTimeout(draftTimer); draftTimer=setTimeout(flushDraft,500); }
+function paintConf(){
+  const g=$('confGrid'); g.innerHTML='';
+  for(let c=10;c<=100;c+=10){
+    const on=DB.draft.conf===c, b=mk('button', on?'on':'', c/10+' 成');
+    b.setAttribute('aria-pressed', on);
+    b.onclick=()=>{ DB.draft.conf=on?null:c; DB.draft.cT=true; paintConf(); queueDraft(); };
+    g.appendChild(b);
+  }
+}
+function paintDraft(){ $('logBg').value=DB.draft.bg; $('logGuess').value=DB.draft.guess; paintConf(); paintParent(); }
+function paintParent(){
+  const l=logById(DB.draft.up);
+  $('parentBar').style.display=l?'flex':'none';
+  if(l) $('parentText').textContent='接在「'+nameOf(l)+'」下面';
+}
+function setParent(id){ DB.draft.up=id; paintParent(); save(); }
+$('logBg').addEventListener('input', ()=>{
+  const d=DB.draft; d.bg=$('logBg').value;
+  if(!d.gT){ d.guess=parseGuess(d.bg); $('logGuess').value=d.guess; }
+  if(!d.cT){ const c=parseConf(d.bg); if(c!==d.conf){ d.conf=c; paintConf(); } }
+  queueDraft();
+});
+$('logGuess').addEventListener('input', ()=>{ DB.draft.guess=$('logGuess').value; DB.draft.gT=true; queueDraft(); });
+function resetDraft(){ clearTimeout(draftTimer); draftTimer=null; DB.draft=blankDraft(); paintDraft(); }
+function clearDraft(btn){ twoTap('clearDraft', btn, ()=>{ stopMic(); resetDraft(); save(); }); }
+function saveLog(){
+  stopMic();
+  const d=DB.draft, bg=d.bg.trim(), guess=d.guess.trim();
+  if(!bg && !guess){ showToast('先說幾句再存'); return; }
+  const before=JSON.stringify([DB.logs,d,DB.links]);
+  const old=d.id && DB.logs.find(l=>l.id===d.id);
+  if(old) Object.assign(old,{bg,guess,conf:d.conf});
+  else{
+    const t=Date.now();
+    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t, bg, guess, conf:d.conf, res:null, truth:'', rt:null});
+    if(logById(d.up)) DB.links.push([d.up, DB.logs[DB.logs.length-1].id]);
+  }
+  DB.draft=blankDraft();
+  if(!save()){ [DB.logs,DB.draft,DB.links]=JSON.parse(before); return; }   // 沒存成功 → 內容留在畫面上
+  resetDraft(); renderLogs();
+  showToast('存好了 ✓ 有結果再回來對答案');
+}
+function editLog(l){
+  if(DB.draft.bg.trim() || DB.draft.guess.trim()){ showToast('上面還有沒存的內容,先存或清掉'); window.scrollTo(0,0); return; }
+  DB.draft={bg:l.bg, guess:l.guess, conf:l.conf, gT:!!l.guess, cT:l.conf!==null, up:null, id:l.id};
+  paintDraft(); save(); window.scrollTo(0,0);
+}
+let answering=null;
+function logNode(l){
+  const it=mk('div','logitem');
+  it.appendChild(mk('div','g', l.guess || '(還沒下判斷)'));
+  it.appendChild(mk('div','m', [fmtWhen(l.t), l.conf ? l.conf/10+' 成把握' : '沒填把握', l.res && RES_META[l.res]].filter(Boolean).join(' · ')));
+  if(l.bg){
+    const de=mk('details'); de.appendChild(mk('summary','','看背景')); de.appendChild(mk('div','full',l.bg)); it.appendChild(de);
+  }
+  if(l.truth) it.appendChild(mk('div','full hint','實際上:'+l.truth));
+  const row=mk('div','logbtns');
+  const add=(cls,txt,fn)=>{ const b=mk('button','btn '+cls,txt); b.onclick=()=>fn(b); row.appendChild(b); };
+  if(!l.res && answering===l.id){
+    const ta=mk('textarea','typein'); ta.id='truthIn'; ta.rows=2; ta.placeholder='實際上是什麼原因?(可略)';
+    ta.setAttribute('aria-label','實際上的原因');
+    const mb=mk('button','micbtn small','🎙 用說的'); mb.id='micTruth';
+    it.appendChild(ta); it.appendChild(mb);
+    Object.keys(RES_META).forEach(k=>add('btn-ghost',RES_META[k],()=>{
+      stopMic(); l.res=k; l.truth=ta.value.trim(); l.rt=Date.now(); answering=null;
+      save(); renderLogs(); showToast('記下了 ✓ 在「回顧」看得到準度');
+    }));
+    add('btn-ghost','先不要',()=>{ stopMic(); answering=null; renderLogs(); });
+  }else{
+    if(!l.res){
+      if(l.guess) add('btn-teal','對答案',()=>{ stopMic(); answering=l.id; renderLogs(); });
+      add('btn-ghost',l.guess?'修改':'補上判斷',()=>editLog(l));
+    }
+    add('btn-ghost','往下挖',()=>digFrom(l));
+    add('btn-ghost','刪除',b=>twoTap('delLog'+l.id,b,()=>{
+      DB.logs=DB.logs.filter(x=>x!==l); if(DB.draft.id===l.id) delete DB.draft.id;
+      DB.links=DB.links.filter(p=>!p.includes(l.id)); DB.noLinks=DB.noLinks.filter(k=>!k.split('|').includes(l.id));
+      if(DB.draft.up===l.id) setParent(null);
+      save(); renderLogs();
+    }));
+  }
+  it.appendChild(row);
+  return it;
+}
+function renderLogs(){
+  const fill=(card,box,arr)=>{
+    $(card).style.display=arr.length?'block':'none';
+    $(box).innerHTML=''; arr.forEach(l=>$(box).appendChild(logNode(l)));
+  };
+  fill('openLogCard','openLogs',DB.logs.filter(l=>!l.res).reverse());
+  fill('doneLogCard','doneLogs',DB.logs.filter(l=>l.res).sort((a,b)=>b.rt-a.rt));
+  if($('truthIn')) wireMic('micTruth','truthIn');
+  const cb=$('calBox'), rows=calibration(DB.logs).filter(r=>r.n); cb.innerHTML='';
+  rows.forEach(r=>{
+    const d=mk('div','calrow'); d.appendChild(mk('span','',r.name+'('+r.n+' 筆)'));
+    d.appendChild(mk('b','','你說 '+r.said+'% · 實際 '+r.real+'%')); cb.appendChild(d);
+  });
+  const n=rows.reduce((a,r)=>a+r.n,0);
+  if(n<10){
+    const h=mk('p','hint', n ? '目前 '+n+' 筆,滿 10 筆再看會比較有參考價值。「對一半」算 50%。'
+      : '在「決定」頁說說一件事,有結果後對答案,這裡會比較你說的把握和實際對的比例。');
+    h.style.marginTop='8px'; cb.appendChild(h);
+  }
+}
+
+/* ═══════════ 關聯圖 ═══════════ */
+let mapSel=null, linkFrom=null;
+function digFrom(l){
+  if(DB.draft.id){ showToast('正在修改另一筆,先存或清掉'); }
+  else setParent(l.id);
+  go('decide',$('tab-decide'));
+}
+function linkUp(a,b){
+  if(a===b) return;
+  if(DB.links.some(p=>pairKey(p[0],p[1])===pairKey(a,b))){ showToast('這兩件已經連著了'); return; }
+  DB.links.push([a,b]); DB.noLinks=DB.noLinks.filter(k=>k!==pairKey(a,b));
+  save(); showToast('連起來了 ✓');
+}
+function renderMap(){
+  const box=$('mapBox'), tree=buildTree(DB.logs,DB.links); box.innerHTML='';
+  const tested=DB.logs.filter(l=>l.res).length;
+  $('mapHint').textContent = !DB.logs.length ? '還沒有紀錄。先在「決定」頁說說一件事。'
+    : linkFrom ? '現在點要接在它下面的那件事。再按一次 🔗 就取消。'
+    : '測過 '+tested+' 件,還沒測 '+(DB.logs.length-tested)+' 件。按住 🔗 拉到另一件事就能連線,也可以點一下 🔗 再點另一件。';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.id='mapSvg'; svg.setAttribute('aria-hidden','true');
+  box.appendChild(svg);
+  tree.rows.forEach(r=>mapNode(box,r.id,Math.min(r.depth,5)));
+  if(tree.single.length){
+    if(tree.rows.length) box.appendChild(mk('p','fieldlab','還沒連的'));
+    tree.single.forEach(id=>mapNode(box,id,0));
+  }
+  drawLines(tree);
+  const sug=suggestLinks(DB.logs,DB.links,DB.noLinks), sb=$('sugBox'); sb.innerHTML='';
+  $('sugCard').style.display=sug.length?'block':'none';
+  sug.forEach(g=>{
+    const pair=[logById(g.a),logById(g.b)].sort((x,y)=>x.t-y.t), it=mk('div','sug');
+    it.appendChild(mk('div','','「'+nameOf(pair[0])+'」和「'+nameOf(pair[1])+'」'));
+    it.appendChild(mk('div','hint','都提到:'+g.same.slice(0,5).join('、')));
+    const row=mk('div','logbtns'), y=mk('button','btn btn-teal','連起來'), n=mk('button','btn btn-ghost','沒關係');
+    y.onclick=()=>{ linkUp(pair[0].id,pair[1].id); renderMap(); };
+    n.onclick=()=>{ DB.noLinks.push(pairKey(g.a,g.b)); save(); renderMap(); };
+    row.appendChild(y); row.appendChild(n); it.appendChild(row); sb.appendChild(it);
+  });
+}
+function mapNode(box,id,depth){
+  const l=logById(id), n=mk('div','node '+(l.res||'')+(id===mapSel||id===linkFrom?' sel':''));
+  n.dataset.id=id; n.style.marginLeft=depth*22+'px';
+  const b=mk('button','nb',nameOf(l)); b.appendChild(mk('span','', l.res ? RES_META[l.res] : '⏳ 還沒測'));
+  b.onclick=()=>{
+    if(linkFrom){ if(linkFrom!==id) linkUp(linkFrom,id); linkFrom=null; }
+    else mapSel = mapSel===id ? null : id;
+    renderMap();
+  };
+  const g=mk('button','grip','🔗'); g.setAttribute('aria-label','從「'+nameOf(l)+'」拉線');
+  wireGrip(g,id); n.appendChild(b); n.appendChild(g); box.appendChild(n);
+  if(id!==mapSel) return;
+  const a=mk('div','nodeacts'); a.style.marginLeft=depth*22+'px';
+  const row=mk('div','logbtns'), dig=mk('button','btn btn-teal','往下挖'); dig.onclick=()=>digFrom(l); row.appendChild(dig);
+  DB.links.filter(p=>p.includes(id)).forEach(p=>{
+    const o=logById(p[0]===id?p[1]:p[0]), c=mk('button','btn btn-ghost','拆開:'+nameOf(o));
+    c.onclick=()=>{ DB.links=DB.links.filter(x=>x!==p); save(); renderMap(); };
+    row.appendChild(c);
+  });
+  a.appendChild(row); box.appendChild(a);
+}
+function svgPath(d,cls){
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d',d); p.setAttribute('fill','none'); p.setAttribute('stroke-width','2');
+  p.setAttribute('stroke', cls==='tree'?'var(--text-muted)':'var(--amber-solid)');
+  if(cls!=='tree') p.setAttribute('stroke-dasharray','5 4');
+  $('mapSvg').appendChild(p); return p;
+}
+function nodeBox(id){
+  const o=$('mapBox').getBoundingClientRect(), n=[...$('mapBox').querySelectorAll('.node')].find(x=>x.dataset.id===id), r=n.getBoundingClientRect();
+  return {l:r.left-o.left, r:r.right-o.left, b:r.bottom-o.top, y:r.top-o.top+r.height/2};
+}
+function drawLines(tree){
+  if(!$('page-map').classList.contains('active')) return;
+  tree.rows.forEach(r=>{
+    if(!r.up) return;
+    const a=nodeBox(r.up), c=nodeBox(r.id), x=Math.min(a.l+10, c.l-6);
+    svgPath('M'+x+','+a.b+' V'+c.y+' H'+c.l,'tree');
+  });
+  tree.extra.forEach(([a,b])=>{
+    const p=nodeBox(a), q=nodeBox(b), x=Math.max(p.r,q.r)+18;
+    svgPath('M'+p.r+','+p.y+' C'+x+','+p.y+' '+x+','+q.y+' '+q.r+','+q.y,'extra');
+  });
+}
+window.addEventListener('resize',()=>{ if($('page-map').classList.contains('active') && !dragging) renderMap(); });
+let dragging=false;
+function wireGrip(g,id){
+  let from=null, moved=false, line=null, x=0, y=0, raf=0, tgt=null;
+  ['touchstart','touchmove'].forEach(t=>g.addEventListener(t,e=>{ if(t==='touchmove') e.preventDefault(); },{passive:false}));
+  const mark=el=>{ if(tgt) tgt.classList.remove('target'); tgt=el; if(tgt) tgt.classList.add('target'); };
+  const tick=()=>{
+    if(!from) return;
+    if(moved){
+      // 拉到畫面上下緣時自動捲動
+      if(y<80) window.scrollBy(0,-8); else if(y>innerHeight-130) window.scrollBy(0,8);
+      const o=$('mapBox').getBoundingClientRect(), s=nodeBox(id);
+      if(!line){ line=svgPath('','drag'); $('mapSvg').style.zIndex=1; }
+      line.setAttribute('d','M'+(s.r-23)+','+s.y+' L'+(x-o.left)+','+(y-o.top));
+      const hit=document.elementFromPoint(x,y), n=hit && hit.closest('.node');
+      mark(n && n.dataset.id!==id ? n : null);
+    }
+    raf=requestAnimationFrame(tick);
+  };
+  g.addEventListener('pointerdown',e=>{ from={x:e.clientX,y:e.clientY}; moved=false; dragging=true; x=e.clientX; y=e.clientY; g.setPointerCapture(e.pointerId); tick(); });
+  g.addEventListener('pointermove',e=>{ if(!from) return; x=e.clientX; y=e.clientY; if(Math.hypot(x-from.x,y-from.y)>8) moved=true; });
+  const end=ok=>{
+    if(!from) return;
+    from=null; dragging=false; cancelAnimationFrame(raf);
+    const to=ok && moved && tgt ? tgt.dataset.id : null, was=moved;
+    mark(null); if(line){ line.remove(); line=null; $('mapSvg').style.zIndex=''; }
+    if(to){ linkUp(id,to); linkFrom=null; renderMap(); }
+    else if(was && ok) showToast('拉到另一件事上面再放開');
+  };
+  g.addEventListener('pointerup',e=>{
+    if(moved){ const h=document.elementFromPoint(e.clientX,e.clientY), n=h && h.closest('.node'); mark(n && n.dataset.id!==id ? n : null); }
+    end(true);
+  });
+  g.addEventListener('pointercancel',()=>end(false));
+  g.addEventListener('click',()=>{ if(moved){ moved=false; return; } linkFrom = linkFrom===id ? null : id; mapSel=null; renderMap(); });
+}
+
 /* ═══════════ 啟動 ═══════════ */
 DB=load();
+DB.draft=Object.assign(blankDraft(), DB.draft);
+paintDraft();
+wireMic('micBg','logBg');
+wireMic('micWorst','worstIn');
+renderLogs();
 renderTimeline();
 renderDecision();
 update();
