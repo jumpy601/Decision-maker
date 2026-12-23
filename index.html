@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#F6E7CE">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F0ECE6">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>羅盤 2.0</title>
@@ -26,32 +26,22 @@
    🌿 關聯圖        → 判斷紀錄連成樹;App 依共同用詞建議,使用者確認才連,也可手拉線
  語音:瀏覽器有語音辨識就用;不能用時改請使用者按鍵盤的 🎤(主畫面 App 常見)。
  資料:localStorage key 'compass2v1',結構見 load()。全部 try-catch。
- 設計語言:「晨光紙上的天氣」— 暖杏底、右上角常駐暖陽、襯線標題。
+ 設計語言:「晨光紙上的天氣」— 莫蘭迪亮色、右上角一抹柔光、襯線標題。
  圖示:全 emoji,不依賴外部 CDN(tabler 曾在手機上載入失敗)。
 ═══════════════════════════════════════════════════════════════
 -->
 <style>
+  /* 莫蘭迪亮色。固定亮色:使用者不要跟著手機的深色模式變暗(v2.1) */
   :root{
-    --bg:#FAF1E3; --bg-glow:#F6DFC0;
-    --surface:#FFFCF5; --surface-2:#F5EAD7; --border:#EADCC2;
-    --text:#3B2F26; --text-secondary:#6E5C4B; --text-muted:#A08A72;
-    --teal-bg:#E3F2E9; --teal-text:#0E5A42; --teal-solid:#1E9A70;
-    --amber-bg:#FBEBD0; --amber-text:#6B430E; --amber-solid:#C9862D;
-    --coral-bg:#FAE7DE; --coral-text:#7A3A22; --coral-solid:#D96A3B;
-    --shadow:0 2px 10px rgba(140,95,45,.10);
-    --shadow-lift:0 4px 16px rgba(140,95,45,.14);
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#241C15; --bg-glow:#3A2A1A;
-      --surface:#2E241B; --surface-2:#382C20; --border:#4A3A2A;
-      --text:#F2E7D6; --text-secondary:#C7B49C; --text-muted:#8F7B63;
-      --teal-bg:#0E5A42; --teal-text:#A8E4CC; --teal-solid:#5BC9A2;
-      --amber-bg:#6B430E; --amber-text:#F6CE8B; --amber-solid:#E8A94A;
-      --coral-bg:#7A3A22; --coral-text:#F6C9B4; --coral-solid:#EF9469;
-      --shadow:0 2px 10px rgba(0,0,0,.35);
-      --shadow-lift:0 4px 16px rgba(0,0,0,.4);
-    }
+    color-scheme:light;
+    --bg:#F0ECE6; --bg-glow:#E3D3CB;
+    --surface:#FBF9F6; --surface-2:#ECE7DF; --border:#D8D0C5;
+    --text:#3E3A37; --text-secondary:#5C5650; --text-muted:#6B635B;
+    --teal-bg:#DDE5DE; --teal-text:#3D574A; --teal-solid:#5B7667;
+    --amber-bg:#EADFD0; --amber-text:#654E36; --amber-solid:#846544;
+    --coral-bg:#EDDCD7; --coral-text:#74463F; --coral-solid:#9A6259;
+    --shadow:0 2px 10px rgba(92,80,70,.08);
+    --shadow-lift:0 4px 16px rgba(92,80,70,.12);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* iOS 26:整個視窗捲動時,底部分頁列可能跑到畫面中間 → 視窗不捲,改由 #app-scroll 捲 */
@@ -61,6 +51,8 @@
   body{margin:0;background:var(--bg);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Segoe UI",sans-serif;
     position:relative;}
+ /* 舊的主畫面圖示仍是白色狀態列文字 → 墊一條深色,時間和電量才看得清楚 */
+  body::after{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#7D736A;z-index:4;pointer-events:none;}
   body::before{content:'';position:fixed;top:-140px;right:-140px;width:380px;height:380px;
     border-radius:50%;pointer-events:none;z-index:0;
     background:radial-gradient(circle, var(--bg-glow) 0%, transparent 68%);}
@@ -170,7 +162,7 @@
     display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;font-family:inherit;
     box-shadow:var(--shadow-lift);transition:transform .12s;}
   .sigbtn:active{transform:scale(.96);}
-  .sigbtn .em{font-size:46px;line-height:1;filter:drop-shadow(0 2px 3px rgba(140,95,45,.18));}
+  .sigbtn .em{font-size:46px;line-height:1;filter:drop-shadow(0 2px 3px rgba(92,80,70,.14));}
   .sig-anger{background:linear-gradient(165deg,var(--coral-bg),var(--surface));color:var(--coral-text);}
   .sig-low{background:linear-gradient(165deg,var(--surface-2),var(--surface));color:var(--text-secondary);}
   .sig-high{background:linear-gradient(165deg,var(--amber-bg),var(--surface));color:var(--amber-text);}
@@ -297,7 +289,7 @@
 
   <!-- ══════════ 頁 1:信號(每天用,預設頁) ══════════ -->
   <div class="page active" id="page-signal">
-    <p class="eyebrow">羅盤 2.0 · v2</p>
+    <p class="eyebrow">羅盤 2.0 · v2.1</p>
     <h1>⚡ 信號</h1>
 
     <div class="bridge" id="bridgeBox">
@@ -326,7 +318,7 @@
 
   <!-- ══════════ 頁 2:決定(大事才用) ══════════ -->
   <div class="page" id="page-decide">
-    <p class="eyebrow">羅盤 2.0 · v2</p>
+    <p class="eyebrow">羅盤 2.0 · v2.1</p>
     <h1>📍 決定</h1>
 
     <div class="card">
@@ -458,7 +450,7 @@
 
   <!-- ══════════ 關聯圖 ══════════ -->
   <div class="page" id="page-map">
-    <p class="eyebrow">羅盤 2.0 · v2</p>
+    <p class="eyebrow">羅盤 2.0 · v2.1</p>
     <h1>🌿 關聯圖</h1>
     <div class="card" id="sugCard" style="display:none">
       <h3>🔎 這些可能有關</h3>
@@ -472,7 +464,7 @@
 
   <!-- ══════════ 頁 3:回顧(v1 極簡,v2 開全) ══════════ -->
   <div class="page" id="page-review">
-    <p class="eyebrow">羅盤 2.0 · v2</p>
+    <p class="eyebrow">羅盤 2.0 · v2.1</p>
     <h1>🪞 回顧</h1>
     <div class="card">
       <h3>🎯 我判斷得多準</h3>
