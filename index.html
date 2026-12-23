@@ -30,6 +30,7 @@
  圖示:全 emoji,不依賴外部 CDN(tabler 曾在手機上載入失敗)。
 ═══════════════════════════════════════════════════════════════
 -->
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches) document.documentElement.classList.add('sa');</script>
 <style>
   /* 莫蘭迪亮色。固定亮色:使用者不要跟著手機的深色模式變暗(v2.1) */
   :root{
@@ -46,6 +47,10 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* iOS 26:整個視窗捲動時,底部分頁列可能跑到畫面中間 → 視窗不捲,改由 #app-scroll 捲 */
   html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+  /* iPhone 主畫面 App(舊圖示=內容延伸到狀態列下):頁面高度若剛好 100%,iOS 會少算一條狀態列,
+     底部分頁列下面就空一條。讓頁面比畫面高一條狀態列、且不鎖 overflow,固定列才會貼到底(v2.2) */
+  html.sa{height:auto;min-height:max(100vh, calc(100% + env(safe-area-inset-top)));overflow:visible;}
+  html.sa body{overflow:visible;}
   #app-scroll{position:fixed;inset:0;z-index:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
     overscroll-behavior-y:contain;padding-top:env(safe-area-inset-top);}
   body{margin:0;background:var(--bg);color:var(--text);
@@ -82,7 +87,7 @@
   input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:transparent;}
   .slider-labels{display:flex;justify-content:space-between;font-size:13.5px;color:var(--text-muted);margin-top:6px;}
   .gauge-wrap{display:flex;flex-direction:column;align-items:center;margin:.5rem 0 1.2rem;}
-  .summary-line{font-size:17px;font-weight:600;text-align:center;margin:.25rem 0 1.1rem;
+  .summary-line{text-wrap:balance;font-size:17px;font-weight:600;text-align:center;margin:.25rem 0 1.1rem;
     line-height:1.6;padding:0 .5rem;transition:color .2s;}
   .loop-row{display:flex;justify-content:center;margin-bottom:1.1rem;}
   .metrics{display:flex;gap:10px;margin-bottom:1rem;}
@@ -213,7 +218,8 @@
   .tabbar{position:fixed;bottom:0;left:0;right:0;
     background:color-mix(in srgb, var(--surface) 92%, transparent);
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:2;}
+    border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:2;
+    box-shadow:0 60px 0 var(--surface);}   /* 萬一仍沒貼底,空隙也是同色 */
   .tabbar button{flex:1;border:none;background:none;padding:.75rem 0 .6rem;cursor:pointer;
     display:flex;flex-direction:column;align-items:center;gap:3px;
     font-size:16px;font-weight:500;color:var(--text-muted);font-family:inherit;}
@@ -289,7 +295,7 @@
 
   <!-- ══════════ 頁 1:信號(每天用,預設頁) ══════════ -->
   <div class="page active" id="page-signal">
-    <p class="eyebrow">羅盤 2.0 · v2.1</p>
+    <p class="eyebrow">羅盤 2.0 · v2.2</p>
     <h1>⚡ 信號</h1>
 
     <div class="bridge" id="bridgeBox">
@@ -318,7 +324,7 @@
 
   <!-- ══════════ 頁 2:決定(大事才用) ══════════ -->
   <div class="page" id="page-decide">
-    <p class="eyebrow">羅盤 2.0 · v2.1</p>
+    <p class="eyebrow">羅盤 2.0 · v2.2</p>
     <h1>📍 決定</h1>
 
     <div class="card">
@@ -370,7 +376,7 @@
           <path id="arcFill" d="M25,150 A105,105 0 0 1 235,150" fill="none" stroke="var(--amber-solid)" stroke-width="14" stroke-linecap="round" stroke-dasharray="330" stroke-dashoffset="165" style="transition:stroke-dashoffset .2s, stroke .2s;"/>
           <line id="needle" x1="130" y1="150" x2="130" y2="60" stroke="var(--text)" stroke-width="3.5" stroke-linecap="round" style="transform-origin:130px 150px; transition:transform .2s;"/>
           <circle cx="130" cy="150" r="7" fill="var(--text)"/>
-          <text id="typeOut" x="130" y="115" text-anchor="middle" font-size="16" font-weight="600" fill="var(--text)">中速迭代</text>
+          <text id="typeOut" x="130" y="115" text-anchor="middle" font-size="16" font-weight="600" fill="var(--text)" stroke="var(--surface)" stroke-width="7" stroke-linejoin="round" paint-order="stroke">中速迭代</text>
           <text x="10" y="165" font-size="12" fill="var(--text-muted)">深思</text>
           <text x="220" y="165" font-size="12" fill="var(--text-muted)">快閃</text>
         </svg>
@@ -450,7 +456,7 @@
 
   <!-- ══════════ 關聯圖 ══════════ -->
   <div class="page" id="page-map">
-    <p class="eyebrow">羅盤 2.0 · v2.1</p>
+    <p class="eyebrow">羅盤 2.0 · v2.2</p>
     <h1>🌿 關聯圖</h1>
     <div class="card" id="sugCard" style="display:none">
       <h3>🔎 這些可能有關</h3>
@@ -464,7 +470,7 @@
 
   <!-- ══════════ 頁 3:回顧(v1 極簡,v2 開全) ══════════ -->
   <div class="page" id="page-review">
-    <p class="eyebrow">羅盤 2.0 · v2.1</p>
+    <p class="eyebrow">羅盤 2.0 · v2.2</p>
     <h1>🪞 回顧</h1>
     <div class="card">
       <h3>🎯 我判斷得多準</h3>
