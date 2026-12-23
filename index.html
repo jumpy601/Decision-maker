@@ -22,7 +22,7 @@
    🌗 三張臉採樣    → #1 情緒權威:高/中/低跨情緒溫度採樣,一致才動
    權威覆寫觸發     → 不可逆(rev≤34)且高情緒(emo≥66),兩桿到頂才觸發
    CFG.waveDays=3   → ⚠️ 佔位值。實測自己的波長後改這裡(v2 會自動計算)
-   🎙 說說這件事    → 判斷練習:先下判斷+幾成把握,結果出來再對答案(v2)
+   🎙 說說這件事    → 判斷練習:列出幾個可能原因+各自多可能,逐一測、逐一對答案(v2)
    🌿 關聯圖        → 判斷紀錄連成樹;App 依共同用詞建議,使用者確認才連,也可手拉線
  語音:瀏覽器有語音辨識就用;不能用時改請使用者按鍵盤的 🎤(主畫面 App 常見)。
  資料:localStorage key 'compass2v1',結構見 load()。全部 try-catch。
@@ -236,10 +236,16 @@
   }
   .fieldlab{display:block;font-size:15px;font-weight:600;color:var(--text-secondary);margin:14px 0 6px;}
   textarea.typein{font-size:16px;}
-  .confgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
-  .confgrid button{min-height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);
-    color:var(--text-secondary);font-size:15px;font-family:inherit;cursor:pointer;padding:0;}
-  .confgrid button.on{border-color:var(--amber-solid);background:var(--amber-bg);color:var(--amber-text);font-weight:600;}
+  .cause{border:1px solid var(--border);border-radius:12px;padding:.6rem;margin-bottom:8px;}
+  .cause .top{display:flex;gap:6px;align-items:flex-start;}
+  .cause .top textarea{min-height:44px;}
+  .cause .rm{min-width:44px;min-height:44px;border:none;background:none;color:var(--text-muted);font-size:16px;cursor:pointer;}
+  .pick{display:flex;gap:6px;margin-top:6px;}
+  .pick button{flex:1;min-height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);
+    color:var(--text-secondary);font-size:15px;font-family:inherit;cursor:pointer;padding:0 2px;}
+  .pick button.on{border-color:var(--amber-solid);background:var(--amber-bg);color:var(--amber-text);font-weight:600;}
+  .causeline{font-size:15px;line-height:1.55;padding:3px 0;overflow-wrap:anywhere;}
+  .causeline small{font-size:13.5px;color:var(--text-muted);}
   .logitem{border-top:1px solid var(--border);padding:.9rem 0;}
   .logitem:first-child{border-top:none;padding-top:0;}
   .logitem .g{font-size:16px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;}
@@ -259,8 +265,7 @@
   .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
   .node{position:relative;display:flex;align-items:stretch;margin-bottom:12px;background:var(--surface-2);
     border-radius:12px;border-left:5px solid var(--border);}
-  .node.hit{border-left-color:var(--teal-solid);} .node.part{border-left-color:var(--amber-solid);}
-  .node.miss{border-left-color:var(--coral-solid);}
+  .node.found{border-left-color:var(--teal-solid);} .node.busy{border-left-color:var(--amber-solid);}
   .node.sel{outline:2px solid var(--amber-solid);} .node.target{outline:2px dashed var(--teal-solid);}
   .node .nb{flex:1;min-width:0;text-align:left;border:none;background:none;font-family:inherit;color:var(--text);
     padding:.6rem .7rem;font-size:15px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere;}
@@ -323,12 +328,12 @@
       <h3>🎙 說說這件事</h3>
       <div class="parentbar" id="parentBar"><span id="parentText"></span><button aria-label="不要接在下面" onclick="setParent(null)">✕</button></div>
       <button class="micbtn" id="micBg">🎙 按一下,開始說</button>
-      <textarea class="typein" id="logBg" rows="5" aria-label="事情的背景" placeholder="發生什麼事、你怎麼判斷、幾成把握,一口氣說完就好。
-例:這批貨打線拉力偏低……我判斷是銲針磨耗,七成把握"></textarea>
-      <label class="fieldlab" for="logGuess">我的判斷</label>
-      <textarea class="typein" id="logGuess" rows="2" placeholder="說「我判斷…」「我覺得…」會自動填進來"></textarea>
-      <span class="fieldlab" id="confLab">幾成把握</span>
-      <div class="confgrid" id="confGrid" role="group" aria-labelledby="confLab"></div>
+      <textarea class="typein" id="logBg" rows="5" aria-label="事情的背景" placeholder="發生什麼事、可能是哪些原因,一口氣說完就好。
+例:這批打線拉力偏低,很可能是銲針磨耗,也可能是參數跑掉"></textarea>
+      <span class="fieldlab">可能的原因</span>
+      <div id="causeBox"></div>
+      <button class="btn btn-ghost" style="min-height:44px" onclick="addCause()">＋ 再加一個原因</button>
+      <p class="hint" style="margin-top:8px">抓不準就問自己:賭一千塊敢不敢押?敢就是「很可能」,猶豫就是「一半一半」。</p>
       <div class="decide-actions">
         <button class="btn btn-ghost" style="min-height:44px" onclick="clearDraft(this)">清掉</button>
         <button class="btn btn-teal" style="min-height:44px" onclick="saveLog()">存起來</button>
@@ -554,22 +559,36 @@ function parseConf(text){
   const v = pct ? cnNum(pct) : num ? +num : cnNum(cheng)*10;
   return v>100 ? null : Math.max(10, Math.round(v/10)*10);
 }
-// 抓最後一句「我判斷/我覺得…」當作判斷;抓不到回空字串
-function parseGuess(text){
-  const re=/我(?:的判斷是|判斷|猜測|猜|認為|覺得|懷疑|推測)(?:是|應該是|應該)?/g;
-  let m,last=null;
-  while((m=re.exec(text))) last=m;
-  if(!last) return '';
-  return text.slice(last.index+last[0].length).split(/[。！？!?\n]/)[0]
-    .replace(CONF_RE,'').replace(/[,，、\s]*(?:大概|大約|差不多|我)?(?:有)?[,，、\s]*$/,'').replace(/^[,，、\s]+/,'').slice(0,120);
+// 可能性只分三段(一到十成太細,抓不準)。數字只給回顧頁算準度用
+const LV=[[70,'很可能'],[50,'一半一半'],[30,'不太像']];
+const toLv=c=>c===null ? null : c>=65 ? 70 : c>=40 ? 50 : 30;
+// 從口述抓出一個或多個可能原因:「很可能是A,也可能是B,或是C」
+function parseCauses(text){
+  const re=/我(?:判斷|猜測|猜|認為|覺得|懷疑|推測)(?:應該是|應該|是)?|(不太|不大|最有|最|很有|很|也有|也|還有|還|比較有|比較|有)?可能(?:性)?(?:會)?是|(?:或者|或|還)是|第[一二兩三四五六]個?(?:可能|原因)(?:性)?是?/g;
+  const marks=[]; let m;
+  while((m=re.exec(text))) marks.push({s:m.index, e:re.lastIndex, w:m[0], p:m[1]||''});
+  const out=[]; let started=false, carry=null;
+  marks.forEach((k,i)=>{
+    const joiner=/^(或者|或|還)是$/.test(k.w);
+    if(joiner && !started) return;          // 「A 還是 B」前面沒有判斷語氣,多半只是在描述
+    started=true;
+    const seg=text.slice(k.e, i+1<marks.length ? marks[i+1].s : text.length).split(/[。！？!?\n]/)[0];
+    let c=toLv(parseConf(seg));
+    if(c===null) c = /一半一半/.test(seg) ? 50 : /^(不太|不大)$/.test(k.p) ? 30 : /^(最|最有|很|很有)$/.test(k.p) ? 70 : carry;
+    const x=seg.replace(CONF_RE,'').split(/[,，;；]/).map(t=>t.trim()).find(Boolean)||'';
+    const clean=x.replace(/^(?:因為|是)/,'').replace(/一半一半/,'').replace(/(?:大概|大約|差不多|我有|有|然後|的)*\s*$/,'').trim().slice(0,80);
+    if(!clean){ carry=c; return; }          // 「我覺得」緊接「很可能是」→ 留給下一段
+    carry=null;
+    if(!out.some(o=>o.x===clean)) out.push({x:clean, conf:c, res:null});
+  });
+  return out.slice(0,6);
 }
-// 校準:把握分三段,比較「自己說的」和「實際對的」。部分對=0.5
+// 準度:每個測過的原因算一筆。有一部分=0.5
 function calibration(logs){
-  const val={hit:1,part:.5,miss:0};
-  return [['五成以下',0,50],['六到七成',51,70],['八成以上',71,100]].map(([name,lo,hi])=>{
-    const g=logs.filter(l=>l.res && l.conf && l.conf>=lo && l.conf<=hi);
-    const avg=f=>g.length ? Math.round(g.reduce((a,l)=>a+f(l),0)/g.length) : null;
-    return {name, n:g.length, said:avg(l=>l.conf), real:avg(l=>val[l.res]*100)};
+  const val={hit:1,part:.5,miss:0}, all=logs.flatMap(l=>l.causes).filter(c=>c.res && c.conf);
+  return LV.map(([v,name])=>{
+    const g=all.filter(c=>c.conf===v);
+    return {name, n:g.length, said:v, real:g.length ? Math.round(g.reduce((a,c)=>a+val[c.res]*100,0)/g.length) : null};
   });
 }
 
@@ -579,7 +598,7 @@ const STOP=new Set(('這個 那個 這批 那批 我們 他們 可能 因為 所
   '最壞 情況 心情 傾向 平平 說不準 還說 怎麼 什麼 看到 出現 需要 可以 the and for with that this').split(' '));
 const SEG=typeof Intl!=='undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-Hant',{granularity:'word'}) : null;
 function terms(l){
-  const text=[l.bg,l.guess,l.truth].join(' ').toLowerCase(), out=new Set();
+  const text=[l.bg,...l.causes.map(c=>c.x),l.truth].join(' ').toLowerCase(), out=new Set();
   (text.match(/[a-z][a-z0-9-]+/g)||[]).forEach(w=>{ if(!STOP.has(w)) out.add(w); });
   if(SEG) for(const x of SEG.segment(text))
     if(/^[\u4e00-\u9fff]{2,}$/.test(x.segment) && !STOP.has(x.segment)) out.add(x.segment);
@@ -622,15 +641,12 @@ let DB;
 function load(){
   try{
     const raw=localStorage.getItem(LS_KEY);
-    if(raw){ const d=JSON.parse(raw); if(d && d.v===1){ d.logs=d.logs||[]; d.links=d.links||[]; d.noLinks=d.noLinks||[]; return d; } }
+    if(raw){ const d=JSON.parse(raw); if(d && d.v===1){ d.logs=(d.logs||[]).map(l=>{ l.causes=l.causes||[]; return l; }); d.links=d.links||[]; d.noLinks=d.noLinks||[]; return d; } }
   }catch(e){}
   return {v:1, signals:[], decision:null, logs:[], links:[], noLinks:[]};
   // links: [[上層id,下層id]] / noLinks: ['id|id'] 使用者說沒關係的建議
-  // logs: [{id, t, bg, guess, conf:null|10..100, res:null|'hit'|'part'|'miss', truth, rt}]
-  // draft: {bg, guess, conf, gT, cT, id?} 還沒存的口述(gT/cT=使用者自己改過,不再自動填)
-  // signals: [{t:epoch_ms, k:'anger'|'low'|'high'|'drain', note?, ref?}]
-  // decision: {title, worst, bear:null|true|false, people:[{name,done}],
-  //            samples:{good?,mid?,low?:{a:'do'|'skip'|'unsure',t}}, createdAt}
+  // logs: [{id, t, bg, causes:[{x, conf:null|70|50|30, res:null|'hit'|'part'|'miss'}], truth, done, rt}]
+  // draft: {bg, causes, touched, up, id?} 還沒存的口述(touched=使用者自己改過原因,不再自動填)
 }
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); return true; }
@@ -853,8 +869,9 @@ function finishDecision(btn){
     // 決定不丟掉:留一筆在「等答案」,之後可以回頭對
     const d=DB.decision, t=Date.now();
     const asked=['good','mid','low'].filter(k=>d.samples[k]).map(k=>MOOD_META[k].when+':'+ANS_WORD[d.samples[k].a]);
-    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t, guess:'決定了:'+d.title,
-      bg:[d.worst && '最壞情況:'+d.worst, ...asked].filter(Boolean).join('\n'), conf:null, res:null, truth:'', rt:null});
+    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t,
+      bg:['決定:'+d.title, d.worst && '最壞情況:'+d.worst, ...asked].filter(Boolean).join('\n'),
+      causes:[{x:'這是對的決定',conf:null,res:null}], truth:'', done:false, rt:null});
     DB.decision=null; pendingSlot=null; addingPerson=false;
     save(); renderDecision(); renderLogs(); update();
     showToast('恭喜做出決定 ✨ 紀錄留在「等答案」');
@@ -1057,27 +1074,39 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ stopMic
 window.addEventListener('pagehide', ()=>flushDraft());
 
 /* ═══════════ 判斷紀錄 ═══════════ */
-const RES_META={hit:'✅ 猜對', part:'🌓 對一半', miss:'❌ 猜錯'};
+const RES_META={hit:'✅ 是它', part:'🌓 有一部分', miss:'❌ 不是'};
 const $=id=>document.getElementById(id);
 function mk(tag, cls, text){
   const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;
 }
-function blankDraft(){ return {bg:'',guess:'',conf:null,gT:false,cT:false,up:null}; }
+const newCause=()=>({x:'',conf:null,res:null});
+function blankDraft(){ return {bg:'',causes:[newCause()],touched:false,up:null}; }
 const logById=id=>DB.logs.find(l=>l.id===id);
-const nameOf=l=>{ const x=l.guess||l.bg; return x.length>40 ? x.slice(0,40)+'…' : x; };
+const nameOf=l=>{ const x=l.bg.split(/[。！？\n]/)[0] || (l.causes[0]||{}).x || ''; return x.length>40 ? x.slice(0,40)+'…' : x; };
 let draftTimer;
 function flushDraft(){ if(draftTimer){ clearTimeout(draftTimer); draftTimer=null; save(); } }
 function queueDraft(){ clearTimeout(draftTimer); draftTimer=setTimeout(flushDraft,500); }
-function paintConf(){
-  const g=$('confGrid'); g.innerHTML='';
-  for(let c=10;c<=100;c+=10){
-    const on=DB.draft.conf===c, b=mk('button', on?'on':'', c/10+' 成');
-    b.setAttribute('aria-pressed', on);
-    b.onclick=()=>{ DB.draft.conf=on?null:c; DB.draft.cT=true; paintConf(); queueDraft(); };
-    g.appendChild(b);
-  }
+function paintCauses(){
+  const box=$('causeBox'); box.innerHTML='';
+  DB.draft.causes.forEach((c,i)=>{
+    const w=mk('div','cause'), top=mk('div','top'), ta=mk('textarea','typein'), rm=mk('button','rm','✕'), pk=mk('div','pick');
+    ta.rows=1; ta.value=c.x; ta.placeholder='可能是…'; ta.setAttribute('aria-label','可能的原因 '+(i+1));
+    ta.addEventListener('input',()=>{ c.x=ta.value; DB.draft.touched=true; queueDraft(); });
+    rm.setAttribute('aria-label','拿掉原因 '+(i+1));
+    rm.onclick=()=>{ const d=DB.draft; d.causes.splice(i,1); if(!d.causes.length) d.causes=[newCause()]; d.touched=true; paintCauses(); queueDraft(); };
+    LV.forEach(([v,name])=>{
+      const b=mk('button',c.conf===v?'on':'',name); b.setAttribute('aria-pressed',c.conf===v);
+      b.onclick=()=>{ c.conf=c.conf===v?null:v; DB.draft.touched=true; paintCauses(); queueDraft(); };
+      pk.appendChild(b);
+    });
+    top.appendChild(ta); top.appendChild(rm); w.appendChild(top); w.appendChild(pk); box.appendChild(w);
+  });
 }
-function paintDraft(){ $('logBg').value=DB.draft.bg; $('logGuess').value=DB.draft.guess; paintConf(); paintParent(); }
+function addCause(){
+  DB.draft.causes.push(newCause()); DB.draft.touched=true; paintCauses(); queueDraft();
+  $('causeBox').lastChild.querySelector('textarea').focus();
+}
+function paintDraft(){ $('logBg').value=DB.draft.bg; paintCauses(); paintParent(); }
 function paintParent(){
   const l=logById(DB.draft.up);
   $('parentBar').style.display=l?'flex':'none';
@@ -1086,60 +1115,74 @@ function paintParent(){
 function setParent(id){ DB.draft.up=id; paintParent(); save(); }
 $('logBg').addEventListener('input', ()=>{
   const d=DB.draft; d.bg=$('logBg').value;
-  if(!d.gT){ d.guess=parseGuess(d.bg); $('logGuess').value=d.guess; }
-  if(!d.cT){ const c=parseConf(d.bg); if(c!==d.conf){ d.conf=c; paintConf(); } }
+  if(!d.touched){ const c=parseCauses(d.bg); d.causes=c.length?c:[newCause()]; paintCauses(); }
   queueDraft();
 });
-$('logGuess').addEventListener('input', ()=>{ DB.draft.guess=$('logGuess').value; DB.draft.gT=true; queueDraft(); });
 function resetDraft(){ clearTimeout(draftTimer); draftTimer=null; DB.draft=blankDraft(); paintDraft(); }
 function clearDraft(btn){ twoTap('clearDraft', btn, ()=>{ stopMic(); resetDraft(); save(); }); }
 function saveLog(){
   stopMic();
-  const d=DB.draft, bg=d.bg.trim(), guess=d.guess.trim();
-  if(!bg && !guess){ showToast('先說幾句再存'); return; }
+  const d=DB.draft, bg=d.bg.trim(), causes=d.causes.map(c=>({...c,x:c.x.trim()})).filter(c=>c.x);
+  if(!bg && !causes.length){ showToast('先說幾句再存'); return; }
   const before=JSON.stringify([DB.logs,d,DB.links]);
   const old=d.id && DB.logs.find(l=>l.id===d.id);
-  if(old) Object.assign(old,{bg,guess,conf:d.conf});
+  if(old) Object.assign(old,{bg,causes});
   else{
     const t=Date.now();
-    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t, bg, guess, conf:d.conf, res:null, truth:'', rt:null});
+    DB.logs.push({id:t+'_'+Math.random().toString(36).slice(2,7), t, bg, causes, truth:'', done:false, rt:null});
     if(logById(d.up)) DB.links.push([d.up, DB.logs[DB.logs.length-1].id]);
   }
   DB.draft=blankDraft();
   if(!save()){ [DB.logs,DB.draft,DB.links]=JSON.parse(before); return; }   // 沒存成功 → 內容留在畫面上
   resetDraft(); renderLogs();
-  showToast('存好了 ✓ 有結果再回來對答案');
+  showToast('存好了 ✓ 測完再回來對答案');
 }
 function editLog(l){
-  if(DB.draft.bg.trim() || DB.draft.guess.trim()){ showToast('上面還有沒存的內容,先存或清掉'); window.scrollTo(0,0); return; }
-  DB.draft={bg:l.bg, guess:l.guess, conf:l.conf, gT:!!l.guess, cT:l.conf!==null, up:null, id:l.id};
+  if(DB.draft.bg.trim() || DB.draft.causes.some(c=>c.x.trim())){ showToast('上面還有沒存的內容,先存或清掉'); window.scrollTo(0,0); return; }
+  DB.draft={bg:l.bg, causes:l.causes.length?l.causes.map(c=>({...c})):[newCause()], touched:l.causes.length>0, up:null, id:l.id};
   paintDraft(); save(); window.scrollTo(0,0);
 }
 let answering=null;
+const lvName=v=>(LV.find(x=>x[0]===v)||[])[1];
+function causeLine(c){
+  const d=mk('div','causeline',(c.res?RES_META[c.res].split(' ')[0]:'⏳')+' '+c.x);
+  if(c.conf) d.appendChild(mk('small','',' · '+lvName(c.conf)));
+  return d;
+}
 function logNode(l){
-  const it=mk('div','logitem');
-  it.appendChild(mk('div','g', l.guess || '(還沒下判斷)'));
-  it.appendChild(mk('div','m', [fmtWhen(l.t), l.conf ? l.conf/10+' 成把握' : '沒填把握', l.res && RES_META[l.res]].filter(Boolean).join(' · ')));
-  if(l.bg){
+  const it=mk('div','logitem'), open=!l.done && answering===l.id;
+  it.appendChild(mk('div','g', nameOf(l)));
+  it.appendChild(mk('div','m', fmtWhen(l.t)+(l.causes.length ? ' · 測過 '+l.causes.filter(c=>c.res).length+'/'+l.causes.length+' 個原因' : ' · 還沒列原因')));
+  l.causes.forEach((c,i)=>{
+    it.appendChild(causeLine(c));
+    if(!open) return;
+    const pk=mk('div','pick'); pk.style.marginBottom='10px';
+    Object.keys(RES_META).forEach(k=>{
+      const b=mk('button',c.res===k?'on':'',RES_META[k].split(' ')[1]); b.setAttribute('aria-pressed',c.res===k);
+      b.setAttribute('aria-label',c.x+':'+RES_META[k].split(' ')[1]);
+      b.onclick=()=>{ stopMic(); c.res=c.res===k?null:k; save(); renderLogs(); };   // 再按一次=改回還沒測
+      pk.appendChild(b);
+    });
+    it.appendChild(pk);
+  });
+  if(l.bg && l.bg!==nameOf(l)){
     const de=mk('details'); de.appendChild(mk('summary','','看背景')); de.appendChild(mk('div','full',l.bg)); it.appendChild(de);
   }
-  if(l.truth) it.appendChild(mk('div','full hint','實際上:'+l.truth));
+  if(l.truth && !open) it.appendChild(mk('div','full hint','結論:'+l.truth));
   const row=mk('div','logbtns');
   const add=(cls,txt,fn)=>{ const b=mk('button','btn '+cls,txt); b.onclick=()=>fn(b); row.appendChild(b); };
-  if(!l.res && answering===l.id){
-    const ta=mk('textarea','typein'); ta.id='truthIn'; ta.rows=2; ta.placeholder='實際上是什麼原因?(可略)';
-    ta.setAttribute('aria-label','實際上的原因');
+  if(open){
+    const ta=mk('textarea','typein'); ta.id='truthIn'; ta.rows=2; ta.value=l.truth; ta.placeholder='結論是什麼?原因不在上面也可以寫這裡(可略)';
+    ta.setAttribute('aria-label','結論'); ta.addEventListener('input',()=>{ l.truth=ta.value; queueDraft(); });
     const mb=mk('button','micbtn small','🎙 用說的'); mb.id='micTruth';
     it.appendChild(ta); it.appendChild(mb);
-    Object.keys(RES_META).forEach(k=>add('btn-ghost',RES_META[k],()=>{
-      stopMic(); l.res=k; l.truth=ta.value.trim(); l.rt=Date.now(); answering=null;
-      save(); renderLogs(); showToast('記下了 ✓ 在「回顧」看得到準度');
-    }));
-    add('btn-ghost','先不要',()=>{ stopMic(); answering=null; renderLogs(); });
+    add('btn-teal','查完了 ✓',()=>{ stopMic(); l.truth=l.truth.trim(); l.done=true; l.rt=Date.now(); answering=null; save(); renderLogs(); showToast('記下了 ✓ 在「回顧」看得到準度'); });
+    add('btn-ghost','先記到這',()=>{ stopMic(); answering=null; save(); renderLogs(); });
   }else{
-    if(!l.res){
-      if(l.guess) add('btn-teal','對答案',()=>{ stopMic(); answering=l.id; renderLogs(); });
-      add('btn-ghost',l.guess?'修改':'補上判斷',()=>editLog(l));
+    if(l.done) add('btn-ghost','再打開',()=>{ l.done=false; l.rt=null; save(); renderLogs(); showToast('回到「決定」頁的「等答案」了'); });
+    else{
+      if(l.causes.length) add('btn-teal','對答案',()=>{ stopMic(); answering=l.id; renderLogs(); });
+      add('btn-ghost',l.causes.length?'修改':'補上原因',()=>editLog(l));
     }
     add('btn-ghost','往下挖',()=>digFrom(l));
     add('btn-ghost','刪除',b=>twoTap('delLog'+l.id,b,()=>{
@@ -1157,18 +1200,18 @@ function renderLogs(){
     $(card).style.display=arr.length?'block':'none';
     $(box).innerHTML=''; arr.forEach(l=>$(box).appendChild(logNode(l)));
   };
-  fill('openLogCard','openLogs',DB.logs.filter(l=>!l.res).reverse());
-  fill('doneLogCard','doneLogs',DB.logs.filter(l=>l.res).sort((a,b)=>b.rt-a.rt));
+  fill('openLogCard','openLogs',DB.logs.filter(l=>!l.done).reverse());
+  fill('doneLogCard','doneLogs',DB.logs.filter(l=>l.done).sort((a,b)=>b.rt-a.rt));
   if($('truthIn')) wireMic('micTruth','truthIn');
   const cb=$('calBox'), rows=calibration(DB.logs).filter(r=>r.n); cb.innerHTML='';
   rows.forEach(r=>{
-    const d=mk('div','calrow'); d.appendChild(mk('span','',r.name+'('+r.n+' 筆)'));
-    d.appendChild(mk('b','','你說 '+r.said+'% · 實際 '+r.real+'%')); cb.appendChild(d);
+    const d=mk('div','calrow'); d.appendChild(mk('span','','說「'+r.name+'」('+r.n+' 個)'));
+    d.appendChild(mk('b','','實際 '+r.real+'% 是它')); cb.appendChild(d);
   });
   const n=rows.reduce((a,r)=>a+r.n,0);
   if(n<10){
-    const h=mk('p','hint', n ? '目前 '+n+' 筆,滿 10 筆再看會比較有參考價值。「對一半」算 50%。'
-      : '在「決定」頁說說一件事,有結果後對答案,這裡會比較你說的把握和實際對的比例。');
+    const h=mk('p','hint', n ? '目前測過 '+n+' 個原因,滿 10 個再看比較有參考價值。抓得準的話,大約是:很可能 70%、一半一半 50%、不太像 30%。'
+      : '在「決定」頁說說一件事,有結果後對答案,這裡會比較你覺得多可能,和實際上是不是它。');
     h.style.marginTop='8px'; cb.appendChild(h);
   }
 }
@@ -1188,10 +1231,10 @@ function linkUp(a,b){
 }
 function renderMap(){
   const box=$('mapBox'), tree=buildTree(DB.logs,DB.links); box.innerHTML='';
-  const tested=DB.logs.filter(l=>l.res).length;
+  const all=DB.logs.flatMap(l=>l.causes), tested=all.filter(c=>c.res).length;
   $('mapHint').textContent = !DB.logs.length ? '還沒有紀錄。先在「決定」頁說說一件事。'
     : linkFrom ? '現在點要接在它下面的那件事。再按一次 🔗 就取消。'
-    : '測過 '+tested+' 件,還沒測 '+(DB.logs.length-tested)+' 件。按住 🔗 拉到另一件事就能連線,也可以點一下 🔗 再點另一件。';
+    : '原因測過 '+tested+' 個,還沒測 '+(all.length-tested)+' 個。按住 🔗 拉到另一件事就能連線,也可以點一下 🔗 再點另一件。';
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.id='mapSvg'; svg.setAttribute('aria-hidden','true');
   box.appendChild(svg);
   tree.rows.forEach(r=>mapNode(box,r.id,Math.min(r.depth,5)));
@@ -1213,9 +1256,9 @@ function renderMap(){
   });
 }
 function mapNode(box,id,depth){
-  const l=logById(id), n=mk('div','node '+(l.res||'')+(id===mapSel||id===linkFrom?' sel':''));
+  const l=logById(id), n=mk('div','node'+(l.causes.some(c=>c.res==='hit')?' found':l.causes.some(c=>c.res)?' busy':'')+(id===mapSel||id===linkFrom?' sel':''));
   n.dataset.id=id; n.style.marginLeft=depth*22+'px';
-  const b=mk('button','nb',nameOf(l)); b.appendChild(mk('span','', l.res ? RES_META[l.res] : '⏳ 還沒測'));
+  const b=mk('button','nb',nameOf(l)); l.causes.forEach(c=>b.appendChild(mk('span','',(c.res?RES_META[c.res].split(' ')[0]:'⏳')+' '+c.x)));
   b.onclick=()=>{
     if(linkFrom){ if(linkFrom!==id) linkUp(linkFrom,id); linkFrom=null; }
     else mapSel = mapSel===id ? null : id;
