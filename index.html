@@ -54,14 +54,17 @@
     }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  /* iOS 26:整個視窗捲動時,底部分頁列可能跑到畫面中間 → 視窗不捲,改由 #app-scroll 捲 */
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+  #app-scroll{position:fixed;inset:0;z-index:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;padding-top:env(safe-area-inset-top);}
   body{margin:0;background:var(--bg);color:var(--text);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Segoe UI",sans-serif;
-    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
-    min-height:100vh;position:relative;}
+    position:relative;}
   body::before{content:'';position:fixed;top:-140px;right:-140px;width:380px;height:380px;
     border-radius:50%;pointer-events:none;z-index:0;
     background:radial-gradient(circle, var(--bg-glow) 0%, transparent 68%);}
-  .wrap{max-width:520px;margin:0 auto;padding:1.5rem 1.25rem 6.5rem;position:relative;z-index:1;}
+  .wrap{max-width:520px;margin:0 auto;padding:1.5rem 1.25rem calc(6.5rem + env(safe-area-inset-bottom));position:relative;z-index:1;}
 
   h1{font-family:"Noto Serif TC",serif;font-size:30px;font-weight:700;margin:0 0 12px;letter-spacing:.01em;}
   .eyebrow{font-size:13.5px;color:var(--text-muted);margin:0 0 4px;letter-spacing:.14em;}
@@ -108,7 +111,7 @@
   .authbox p{font-size:15px;line-height:1.6;margin:0;color:inherit;}
   .startrow{display:flex;gap:8px;margin-top:4px;}
   .startrow input{flex:1;border:1.5px solid var(--coral-solid);border-radius:10px;
-    padding:.55rem .7rem;font-size:15px;font-family:inherit;background:var(--surface);color:var(--text);}
+    padding:.55rem .7rem;font-size:16px;font-family:inherit;background:var(--surface);color:var(--text);}
   .btn{border:none;border-radius:10px;padding:.55rem .95rem;font-size:15px;font-weight:600;
     cursor:pointer;font-family:inherit;box-shadow:var(--shadow);}
   .btn-coral{background:var(--coral-solid);color:#fff;}
@@ -201,7 +204,7 @@
   .empty{text-align:center;color:var(--text-muted);font-size:15px;padding:1rem 0;line-height:1.7;}
   .inline-edit{display:flex;gap:6px;margin-top:4px;}
   .inline-edit input{flex:1;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);
-    padding:.4rem .6rem;font-size:15px;color:var(--text);font-family:inherit;min-width:0;}
+    padding:.4rem .6rem;font-size:16px;color:var(--text);font-family:inherit;min-width:0;}
   .inline-edit button{border:none;border-radius:8px;background:var(--teal-solid);color:#fff;
     padding:.4rem .8rem;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0;}
   .inline-edit button.del{background:var(--coral-solid);}
@@ -243,6 +246,7 @@
   .pick{display:flex;gap:6px;margin-top:6px;}
   .pick button{flex:1;min-height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);
     color:var(--text-secondary);font-size:15px;font-family:inherit;cursor:pointer;padding:0 2px;}
+  .pick button:disabled{opacity:.5;cursor:default;}
   .pick button.on{border-color:var(--amber-solid);background:var(--amber-bg);color:var(--amber-text);font-weight:600;}
   .causeline{font-size:15px;line-height:1.55;padding:3px 0;overflow-wrap:anywhere;}
   .causeline small{font-size:13.5px;color:var(--text-muted);}
@@ -288,11 +292,12 @@
 </head>
 <body>
 <div class="toast" id="toast" role="status"></div>
+<div id="app-scroll">
 <div class="wrap">
 
   <!-- ══════════ 頁 1:信號(每天用,預設頁) ══════════ -->
   <div class="page active" id="page-signal">
-    <p class="eyebrow">羅盤 2.0</p>
+    <p class="eyebrow">羅盤 2.0 · v2</p>
     <h1>⚡ 信號</h1>
 
     <div class="bridge" id="bridgeBox">
@@ -321,7 +326,7 @@
 
   <!-- ══════════ 頁 2:決定(大事才用) ══════════ -->
   <div class="page" id="page-decide">
-    <p class="eyebrow">羅盤 2.0</p>
+    <p class="eyebrow">羅盤 2.0 · v2</p>
     <h1>📍 決定</h1>
 
     <div class="card">
@@ -453,7 +458,7 @@
 
   <!-- ══════════ 關聯圖 ══════════ -->
   <div class="page" id="page-map">
-    <p class="eyebrow">羅盤 2.0</p>
+    <p class="eyebrow">羅盤 2.0 · v2</p>
     <h1>🌿 關聯圖</h1>
     <div class="card" id="sugCard" style="display:none">
       <h3>🔎 這些可能有關</h3>
@@ -467,7 +472,7 @@
 
   <!-- ══════════ 頁 3:回顧(v1 極簡,v2 開全) ══════════ -->
   <div class="page" id="page-review">
-    <p class="eyebrow">羅盤 2.0</p>
+    <p class="eyebrow">羅盤 2.0 · v2</p>
     <h1>🪞 回顧</h1>
     <div class="card">
       <h3>🎯 我判斷得多準</h3>
@@ -483,12 +488,23 @@
       <p class="hint" style="margin-top:10px">等記錄夠多,這裡會算出你的心情週期——「大決定要等幾天」就會用你自己的數字,不再用預設的 3 天。</p>
     </div>
     <div class="card">
+      <h3>💾 備份</h3>
+      <p class="hint">紀錄只存在這支手機。換手機、清除瀏覽器資料前,先存一份。</p>
+      <div class="logbtns">
+        <button class="btn btn-teal" onclick="exportData()">匯出備份</button>
+        <button class="btn btn-ghost" onclick="$('fileIn').click()">匯入備份</button>
+      </div>
+      <input type="file" id="fileIn" accept=".json,application/json" style="display:none" aria-label="選擇備份檔">
+      <div id="importBox"></div>
+    </div>
+    <div class="card">
       <h3>🅿️ 還沒想清楚的事</h3>
       <p class="hint">下一版會在這裡幫你放「不急著想通的問題」——故意不設期限。</p>
     </div>
   </div>
 
   <footer><p>加到主畫面,隨時打開就能用</p></footer>
+</div>
 </div>
 
 <div class="tabbar">
@@ -633,6 +649,38 @@ function buildTree(logs, links){
   linked.forEach(l=>{ if(!seen.has(l.id)) walk(l.id,0,null); });
   return {rows, extra, single:logs.filter(l=>!touched.has(l.id)).sort((a,b)=>b.t-a.t).map(l=>l.id)};
 }
+
+// 匯入:先算出差異,由使用者決定,不直接覆蓋
+function cleanBackup(d){
+  if(!d || d.v!==1 || !Array.isArray(d.signals)) return null;
+  const str=x=>typeof x==='string'?x:'', num=x=>Number.isFinite(x)?x:null, res=x=>['hit','part','miss'].includes(x)?x:null;
+  const logs=(Array.isArray(d.logs)?d.logs:[]).filter(l=>l && typeof l.id==='string' && num(l.t)!==null).map(l=>({
+    id:l.id, t:l.t, bg:str(l.bg), truth:str(l.truth), done:!!l.done, rt:l.done?(num(l.rt)||l.t):null,
+    causes:(Array.isArray(l.causes)?l.causes:[]).filter(c=>c && str(c.x)).map(c=>({x:c.x, conf:[70,50,30].includes(c.conf)?c.conf:null, res:res(c.res)}))}));
+  const s=d.decision, ans=['do','skip','unsure'];
+  const decision = s && str(s.title) ? {title:s.title, worst:str(s.worst), bear:typeof s.bear==='boolean'?s.bear:null,
+    people:(Array.isArray(s.people)?s.people:[]).filter(p=>p && str(p.name)).map(p=>({name:p.name,done:!!p.done})),
+    samples:Object.fromEntries(['good','mid','low'].filter(k=>s.samples && s.samples[k] && ans.includes(s.samples[k].a)).map(k=>[k,{a:s.samples[k].a,t:num(s.samples[k].t)||0}])),
+    createdAt:num(s.createdAt)||0} : null;
+  return {signals:d.signals.filter(x=>x && num(x.t)!==null && ['anger','low','high','drain'].includes(x.k)), logs, decision,
+    links:(Array.isArray(d.links)?d.links:[]).filter(p=>Array.isArray(p) && p.length===2), noLinks:(Array.isArray(d.noLinks)?d.noLinks:[]).filter(k=>typeof k==='string')};
+}
+function mergeBackup(cur, b, useBackup){
+  const pick=(mine,theirs,key)=>{
+    const m=new Map(mine.map(x=>[key(x),x])); let add=0, diff=0;
+    theirs.forEach(x=>{
+      const k=key(x), o=m.get(k);
+      if(!o){ m.set(k,x); add++; }
+      else if(JSON.stringify(Object.entries(o).sort())!==JSON.stringify(Object.entries(x).sort())){ diff++; if(useBackup) m.set(k,x); }
+    });
+    return {list:[...m.values()].sort((a,b)=>a.t-b.t), add, diff};
+  };
+  const S=pick(cur.signals,b.signals,x=>x.t+x.k), L=pick(cur.logs,b.logs,x=>x.id), ids=new Set(L.list.map(l=>l.id));
+  const seen=new Set(), links=cur.links.concat(b.links).filter(([x,y])=>{
+    const k=pairKey(x,y); if(x===y || !ids.has(x) || !ids.has(y) || seen.has(k)) return false; seen.add(k); return true; });
+  const noLinks=[...new Set(cur.noLinks.concat(b.noLinks))].filter(k=>!seen.has(k) && k.split('|').every(i=>ids.has(i)));
+  return {data:{...cur, signals:S.list, logs:L.list, links, noLinks, decision:cur.decision||b.decision}, add:S.add+L.add, diff:S.diff+L.diff};
+}
 /*PURE-END*/
 
 /* ═══════════ 資料層(localStorage,全 try-catch) ═══════════ */
@@ -642,7 +690,8 @@ function load(){
   try{
     const raw=localStorage.getItem(LS_KEY);
     if(raw){ const d=JSON.parse(raw); if(d && d.v===1){ d.logs=(d.logs||[]).map(l=>{ l.causes=l.causes||[]; return l; }); d.links=d.links||[]; d.noLinks=d.noLinks||[]; return d; } }
-  }catch(e){}
+    if(raw) localStorage.setItem(LS_KEY+'_bad', raw);   // 讀不懂 → 先留底,免得下一次存檔把它蓋掉
+  }catch(e){ try{ localStorage.setItem(LS_KEY+'_bad', localStorage.getItem(LS_KEY)); }catch(x){} }
   return {v:1, signals:[], decision:null, logs:[], links:[], noLinks:[]};
   // links: [[上層id,下層id]] / noLinks: ['id|id'] 使用者說沒關係的建議
   // logs: [{id, t, bg, causes:[{x, conf:null|70|50|30, res:null|'hit'|'part'|'miss'}], truth, done, rt}]
@@ -654,6 +703,7 @@ function save(){
 }
 
 /* ═══════════ 共用 UI ═══════════ */
+const scroller=()=>document.getElementById('app-scroll');   // 捲動一律走這裡,不要用 window.scroll*
 function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 let toastTimer;
 function showToast(msg){
@@ -669,7 +719,7 @@ function go(name, btn){
   document.getElementById('page-'+name).classList.add('active');
   document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  window.scrollTo(0,0);
+  scroller().scrollTo(0,0);
   if(name==='map'){ mapSel=linkFrom=null; renderMap(); }
   if(name==='review'){ renderStats(); renderLogs(); }
 }
@@ -985,11 +1035,11 @@ function faceAnswer(a){
 }
 // 最壞情境即時存(#6):輸入停頓 500ms 後寫入
 let worstTimer;
+function flushWorst(){ if(worstTimer){ clearTimeout(worstTimer); worstTimer=null; save(); } }
 document.getElementById('worstIn').addEventListener('input', e=>{
   clearTimeout(worstTimer);
-  worstTimer=setTimeout(()=>{
-    if(DB.decision){ DB.decision.worst=e.target.value; save(); }
-  },500);
+  if(DB.decision) DB.decision.worst=e.target.value;
+  worstTimer=setTimeout(flushWorst,500);
 });
 
 /* ═══════════ 回顧頁(v1 極簡) ═══════════ */
@@ -1070,8 +1120,8 @@ function wireMic(btnId, boxId){
   // 邊聽邊手動改字 → 先停,免得改的字被蓋掉
   box.addEventListener('input', e=>{ if(e.isTrusted && mic && mic.box===box) stopMic(); });
 }
-document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ stopMic(); flushDraft(); } });
-window.addEventListener('pagehide', ()=>flushDraft());
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ stopMic(); flushDraft(); flushWorst(); } });
+window.addEventListener('pagehide', ()=>{ flushDraft(); flushWorst(); });
 
 /* ═══════════ 判斷紀錄 ═══════════ */
 const RES_META={hit:'✅ 是它', part:'🌓 有一部分', miss:'❌ 不是'};
@@ -1096,10 +1146,12 @@ function paintCauses(){
     rm.onclick=()=>{ const d=DB.draft; d.causes.splice(i,1); if(!d.causes.length) d.causes=[newCause()]; d.touched=true; paintCauses(); queueDraft(); };
     LV.forEach(([v,name])=>{
       const b=mk('button',c.conf===v?'on':'',name); b.setAttribute('aria-pressed',c.conf===v);
+      b.disabled=!!c.res;   // 測過才改可能性 = 事後諸葛,準度會失真
       b.onclick=()=>{ c.conf=c.conf===v?null:v; DB.draft.touched=true; paintCauses(); queueDraft(); };
       pk.appendChild(b);
     });
-    top.appendChild(ta); top.appendChild(rm); w.appendChild(top); w.appendChild(pk); box.appendChild(w);
+    top.appendChild(ta); top.appendChild(rm); w.appendChild(top); w.appendChild(pk);
+    if(c.res) w.appendChild(mk('div','hint','已經測過('+RES_META[c.res]+'),可能性就不再改了')); box.appendChild(w);
   });
 }
 function addCause(){
@@ -1138,9 +1190,9 @@ function saveLog(){
   showToast('存好了 ✓ 測完再回來對答案');
 }
 function editLog(l){
-  if(DB.draft.bg.trim() || DB.draft.causes.some(c=>c.x.trim())){ showToast('上面還有沒存的內容,先存或清掉'); window.scrollTo(0,0); return; }
+  if(DB.draft.bg.trim() || DB.draft.causes.some(c=>c.x.trim())){ showToast('上面還有沒存的內容,先存或清掉'); scroller().scrollTo(0,0); return; }
   DB.draft={bg:l.bg, causes:l.causes.length?l.causes.map(c=>({...c})):[newCause()], touched:l.causes.length>0, up:null, id:l.id};
-  paintDraft(); save(); window.scrollTo(0,0);
+  paintDraft(); save(); scroller().scrollTo(0,0);
 }
 let answering=null;
 const lvName=v=>(LV.find(x=>x[0]===v)||[])[1];
@@ -1206,11 +1258,11 @@ function renderLogs(){
   const cb=$('calBox'), rows=calibration(DB.logs).filter(r=>r.n); cb.innerHTML='';
   rows.forEach(r=>{
     const d=mk('div','calrow'); d.appendChild(mk('span','','說「'+r.name+'」('+r.n+' 個)'));
-    d.appendChild(mk('b','','實際 '+r.real+'% 是它')); cb.appendChild(d);
+    d.appendChild(mk('b','',r.n<5 ? '再測 '+(5-r.n)+' 個才算得準' : '實際 '+r.real+'% 是它')); cb.appendChild(d);
   });
   const n=rows.reduce((a,r)=>a+r.n,0);
-  if(n<10){
-    const h=mk('p','hint', n ? '目前測過 '+n+' 個原因,滿 10 個再看比較有參考價值。抓得準的話,大約是:很可能 70%、一半一半 50%、不太像 30%。'
+  if(rows.length<LV.length || rows.some(r=>r.n<5)){
+    const h=mk('p','hint', n ? '目前測過 '+n+' 個原因,每一種滿 5 個才會顯示比例。抓得準的話,大約是:很可能 70%、一半一半 50%、不太像 30%。'
       : '在「決定」頁說說一件事,有結果後對答案,這裡會比較你覺得多可能,和實際上是不是它。');
     h.style.marginTop='8px'; cb.appendChild(h);
   }
@@ -1309,7 +1361,7 @@ function wireGrip(g,id){
     if(!from) return;
     if(moved){
       // 拉到畫面上下緣時自動捲動
-      if(y<80) window.scrollBy(0,-8); else if(y>innerHeight-130) window.scrollBy(0,8);
+      if(y<80) scroller().scrollBy(0,-8); else if(y>innerHeight-130) scroller().scrollBy(0,8);
       const o=$('mapBox').getBoundingClientRect(), s=nodeBox(id);
       if(!line){ line=svgPath('','drag'); $('mapSvg').style.zIndex=1; }
       line.setAttribute('d','M'+(s.r-23)+','+s.y+' L'+(x-o.left)+','+(y-o.top));
@@ -1334,6 +1386,42 @@ function wireGrip(g,id){
   });
   g.addEventListener('pointercancel',()=>end(false));
   g.addEventListener('click',()=>{ if(moved){ moved=false; return; } linkFrom = linkFrom===id ? null : id; mapSel=null; renderMap(); });
+}
+
+/* ═══════════ 備份 ═══════════ */
+async function exportData(){
+  stopMic(); flushDraft(); flushWorst();
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const name='compass-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json', body=JSON.stringify(DB,null,1);
+  try{   // iPhone:用分享選單存到「檔案」最可靠
+    const f=new File([body],name,{type:'application/json'});
+    if(navigator.maxTouchPoints>0 && navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+  }catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+  a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+$('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0], box=$('importBox'); e.target.value=''; box.innerHTML='';
+  if(!f) return;
+  let b=null; try{ b=cleanBackup(JSON.parse(await f.text())); }catch(x){}
+  if(!b){ showToast('這個檔案不是羅盤的備份,沒有動到任何資料'); return; }
+  const r=mergeBackup(DB,b,false);
+  const wantDec=!DB.decision && b.decision;
+  if(!r.add && !r.diff && !wantDec){ showToast('備份裡的紀錄這裡都有了'); return; }
+  const t=mk('p','','會加入 '+r.add+' 筆。'+(wantDec?'也會帶回進行中的決定。':'')+(r.diff?'另外有 '+r.diff+' 筆兩邊內容不同,要留哪一份?':''));
+  t.style.marginTop='12px'; box.appendChild(t);
+  const row=mk('div','logbtns'), add=(cls,txt,use)=>{ const x=mk('button','btn '+cls,txt); x.onclick=()=>{ box.innerHTML=''; if(use!==null) applyBackup(b,use); }; row.appendChild(x); };
+  add('btn-teal', r.diff?'留手機上的':'加入', false);
+  if(r.diff) add('btn-ghost','用備份的', true);
+  add('btn-ghost','取消', null);
+  box.appendChild(row);
+});
+function applyBackup(b,use){
+  stopMic(); clearTimeout(draftTimer); draftTimer=null; clearTimeout(worstTimer); worstTimer=null;
+  const old=DB; DB=mergeBackup(DB,b,use).data;
+  if(!save()){ DB=old; return; }
+  answering=null; renderTimeline(); renderDecision(); renderLogs(); renderStats(); update(); showToast('匯入好了 ✓');
 }
 
 /* ═══════════ 啟動 ═══════════ */
