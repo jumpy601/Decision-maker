@@ -12,15 +12,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <!--
 ═══════════════════════════════════════════════════════════════
- 羅盤 2.0 v2 — 維護者備忘(給未來的婉瑜)
+ 羅盤 2.0 v2 — 維護者備忘
 ───────────────────────────────────────────────────────────────
- 畫面用白話,這裡記每個區塊對應的修煉課題(出處:HD 命盤分析):
-   ⚡ 信號四鈕      → #3 憤怒=信號 / #10 低谷不行動 / #4 防過勞(沒電了)
-   🌱 隔日反思      → #2 行動前告知(延後到氣消才問,呼應「當下無真相」)
-   🛡️ 先想好退路    → #6 最壞情境三格(上行偏誤校正:Ego×26×35/51×32)
-   📣 先跟誰說      → #2 告知策略(顯示者)
-   🌗 三張臉採樣    → #1 情緒權威:高/中/低跨情緒溫度採樣,一致才動
-   權威覆寫觸發     → 不可逆(rev≤34)且高情緒(emo≥66),兩桿到頂才觸發
+ 畫面用白話,這裡記每個區塊的用意:
+   ⚡ 信號四鈕      → 有感覺先按一下,不急著行動
+   🌱 隔日反思      → 延後到氣消才問
+   🛡️ 先想好退路    → 先寫下最壞情況
+   📣 先跟誰說      → 動手前先告知
+   🌗 三張臉採樣    → 高/中/低心情各問一次,一致才動
+   「等波再定」觸發 → 不可逆(rev≤34)且高情緒(emo≥66),兩桿到頂才觸發
    CFG.waveDays=3   → ⚠️ 佔位值。實測自己的波長後改這裡(v2 會自動計算)
    🎙 說說這件事    → 判斷練習:列出幾個可能原因+各自多可能,逐一測、逐一對答案(v2)
    🌿 關聯圖        → 判斷紀錄連成樹;App 依共同用詞建議,使用者確認才連,也可手拉線
@@ -103,7 +103,7 @@
     border-radius:12px;padding:.9rem 1rem;font-size:15px;line-height:1.6;margin-bottom:1.1rem;}
   .warn.show{display:flex;}
 
-  /* 權威覆寫橫幅 + 開始追蹤 */
+  /* 「等波再定」橫幅 + 開始追蹤 */
   .authbox{display:none;flex-direction:column;gap:8px;background:var(--coral-bg);color:var(--coral-text);
     border:1px solid var(--coral-solid);border-radius:14px;padding:1rem 1.1rem;margin-bottom:1.1rem;}
   .authbox.show{display:flex;}
@@ -534,7 +534,7 @@ const TIERS = {
     color:'--coral-solid'}
 };
 
-// 權威覆寫判定:不可逆 且 高情緒,兩桿都到頂才觸發(單桿不觸發,避免誤觸)
+// 「等波再定」判定:不可逆 且 高情緒,兩桿都到頂才觸發(單桿不觸發,避免誤觸)
 function isAuthority(rev, emo){
   return (100 - rev) >= CFG.revRiskMin && emo >= CFG.emoMin;
 }
@@ -740,14 +740,14 @@ function twoTap(key, btn, fn){
 }
 
 /* ═══════════ 信號頁 ═══════════ */
-// 課題對照:anger→#3 / low→#10 / drain→#4;句子=婉瑜親筆
+// 句子是使用者親筆,不要改寫
 const SIG_META={
   anger:{em:'🔥', label:'生氣',  say:'沒關係,氣完再說,不急'},
   low:  {em:'🌧', label:'心情差', say:'今天很難吧?有什麼情緒我都陪著你'},
   high: {em:'☀️', label:'超興奮', say:'這份興奮很珍貴!讓它醞釀一下會更香'},
   drain:{em:'🪫', label:'沒電了', say:'好好休息,什麼都不管也可以'}
 };
-// 信號 → 三張臉的哪一格(橋接:#1 情緒權威採樣)
+// 信號 → 三張臉的哪一格(橋接)
 const SIG_TO_SLOT={ high:'good', low:'low' };
 
 function logSignal(k){
@@ -843,7 +843,7 @@ function renderTimeline(){
       add.onclick=()=>{ noteEditId=sig.t; renderTimeline(); };
       body.appendChild(add);
     }
-    // 🔥 隔日輕聲反思(#2 告知課題,延後到氣消才問——當下無真相)
+    // 🔥 隔日輕聲反思(延後到氣消才問)
     if(sig.k==='anger' && isBeforeToday(sig.t) && !sig.ref){
       const sp=document.createElement('div'); sp.className='sprout';
       const txt=document.createElement('span');
@@ -860,7 +860,7 @@ function renderTimeline(){
   if(focusMe) focusMe.focus();
 }
 
-/* ═══════════ 決定頁:羅盤 + 權威覆寫(#1/#6/#2) ═══════════ */
+/* ═══════════ 決定頁:羅盤 + 「等波再定」 ═══════════ */
 const els={
   rev:document.getElementById('rev'), urg:document.getElementById('urg'),
   info:document.getElementById('info'), emo:document.getElementById('emo')
@@ -960,7 +960,7 @@ function renderDecision(){
   document.getElementById('bearYes').classList.toggle('on-yes', d.bear===true);
   document.getElementById('bearNo').classList.toggle('on-no', d.bear===false);
 
-  // 告知圈(#2)
+  // 告知圈
   const pr=document.getElementById('peopleRow');
   pr.innerHTML='';
   d.people.forEach((p,i)=>{
@@ -995,7 +995,7 @@ function renderDecision(){
     pr.appendChild(row);
   }
 
-  // 三張臉(#1)
+  // 三張臉
   const mr=document.getElementById('moodRow');
   mr.innerHTML='';
   ['good','mid','low'].forEach(slot=>{
@@ -1033,7 +1033,7 @@ function faceAnswer(a){
   pendingSlot=null;
   save(); renderDecision();
 }
-// 最壞情境即時存(#6):輸入停頓 500ms 後寫入
+// 最壞情境即時存:輸入停頓 500ms 後寫入
 let worstTimer;
 function flushWorst(){ if(worstTimer){ clearTimeout(worstTimer); worstTimer=null; save(); } }
 document.getElementById('worstIn').addEventListener('input', e=>{
